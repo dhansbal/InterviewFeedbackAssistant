@@ -1,8 +1,17 @@
+import { ArrowRight, Briefcase, FileText, Mic, Plus, Users } from "lucide-react";
 import Link from "next/link";
-import { BottomBar, Card, Page, primaryButton } from "@/components/ui";
+import { ActionBar, Card, Page, PageHeader, primaryButton } from "@/components/ui";
 import { getUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+
+function NewRoleButton() {
+  return (
+    <Link href="/app/roles/new" className={primaryButton}>
+      <Plus className="size-4" aria-hidden /> New role
+    </Link>
+  );
+}
 
 export default async function RolesPage() {
   const { supabase } = await getUser();
@@ -13,30 +22,51 @@ export default async function RolesPage() {
 
   return (
     <Page>
-      <h1 className="text-2xl font-bold">My roles</h1>
+      <PageHeader
+        title="Your roles"
+        description="Pick a role to record feedback for your next candidate."
+        actions={roles?.length ? <NewRoleButton /> : undefined}
+      />
 
       {!roles?.length ? (
-        <Card className="mt-6 text-center">
-          <p className="font-medium">No roles yet</p>
-          <p className="mt-1 text-sm text-slate-600">
-            Set up a role once with its job description and your evaluation sheet. Then record a short note after
-            each interview.
+        <Card className="animate-rise mx-auto mt-10 max-w-xl text-center md:p-10">
+          <span className="brand-gradient mx-auto flex size-14 items-center justify-center rounded-2xl text-white shadow-lg shadow-indigo-600/30">
+            <Mic className="size-7" aria-hidden />
+          </span>
+          <h2 className="mt-5 text-xl font-semibold text-ink">Set up your first role</h2>
+          <p className="mx-auto mt-2 max-w-sm text-slate-600">
+            Add the job description and your evaluation sheet once. After that, every candidate takes a 2-minute voice note.
           </p>
+          <div className="mt-6 hidden justify-center md:flex">
+            <NewRoleButton />
+          </div>
         </Card>
       ) : (
-        <ul className="mt-6 space-y-3">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {roles.map((r) => {
             const tpl = Array.isArray(r.templates) ? r.templates[0] : r.templates;
             const count = (r.evaluations as unknown as { count: number }[])?.[0]?.count ?? 0;
             return (
-              <li key={r.id}>
-                <Link href={`/app/roles/${r.id}`}>
-                  <Card className="transition hover:border-slate-300">
-                    <p className="font-semibold">{r.title}</p>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {tpl?.name ?? "No sheet"} · {count} {count === 1 ? "candidate" : "candidates"}
+              <li key={r.id} className="animate-rise">
+                <Link
+                  href={`/app/roles/${r.id}`}
+                  className="group flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+                >
+                  <div className="flex items-start justify-between">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                      <Briefcase className="size-5" aria-hidden />
+                    </span>
+                    <ArrowRight className="size-5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" aria-hidden />
+                  </div>
+                  <p className="mt-4 text-lg font-semibold text-ink">{r.title}</p>
+                  <div className="mt-auto space-y-1.5 pt-4 text-sm text-slate-500">
+                    <p className="flex items-center gap-2">
+                      <FileText className="size-4" aria-hidden /> {tpl?.name ?? "No sheet yet"}
                     </p>
-                  </Card>
+                    <p className="flex items-center gap-2">
+                      <Users className="size-4" aria-hidden /> {count} {count === 1 ? "candidate" : "candidates"} scored
+                    </p>
+                  </div>
                 </Link>
               </li>
             );
@@ -44,11 +74,9 @@ export default async function RolesPage() {
         </ul>
       )}
 
-      <BottomBar>
-        <Link href="/app/roles/new" className={primaryButton}>
-          New role
-        </Link>
-      </BottomBar>
+      <ActionBar desktop={false}>
+        <NewRoleButton />
+      </ActionBar>
     </Page>
   );
 }

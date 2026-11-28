@@ -1,4 +1,4 @@
-import { BackLink, Page } from "@/components/ui";
+import { BackLink, Page, PageHeader, Stepper } from "@/components/ui";
 import { getUser } from "@/lib/supabase/server";
 import { NewRoleForm } from "./NewRoleForm";
 
@@ -14,8 +14,9 @@ export default async function NewRolePage() {
 
   return (
     <Page>
-      <BackLink href="/app">← My roles</BackLink>
-      <h1 className="mt-3 text-2xl font-bold">New role</h1>
+      <BackLink href="/app">Your roles</BackLink>
+      <Stepper step={1} />
+      <PageHeader title="Set up a role" description="Do this once per role. Every candidate after that is just a voice note." />
       <NewRoleForm templates={templates ?? []} />
     </Page>
   );

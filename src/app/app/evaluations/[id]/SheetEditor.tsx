@@ -1,14 +1,18 @@
 "use client";
 
+import { Check, Copy, Download, Link2, LoaderCircle, Mic, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { EvaluationHeader } from "@/components/EvaluationHeader";
 import { SheetView, sheetAsText } from "@/components/SheetView";
-import { BottomBar, ErrorNote, Tag, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { formatDate } from "@/lib/scores";
 import type { EvaluationResult, TemplateStructure } from "@/lib/types";
 
 type Props = {
   id: string;
-  heading: string;
+  candidate: string;
+  roleTitle: string;
   date: string;
   template: TemplateStructure;
   initial: EvaluationResult;
@@ -17,14 +21,18 @@ type Props = {
   roleId: string | null;
 };
 
-export function SheetEditor({ id, heading, date, template, initial, transcript, initialShareToken, roleId }: Props) {
+export function SheetEditor({ id, candidate, roleTitle, date, template, initial, transcript, initialShareToken, roleId }: Props) {
   const [result, setResult] = useState(initial);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [shareToken, setShareToken] = useState(initialShareToken);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [origin, setOrigin] = useState("");
   const first = useRef(true);
+
+  useEffect(() => setOrigin(window.location.origin), []);
 
   // Autosave edits a moment after the user stops changing things.
   useEffect(() => {
@@ -53,130 +61,181 @@ export function SheetEditor({ id, heading, date, template, initial, transcript, 
     setTimeout(() => setNotice(null), 2500);
   };
 
-  async function copyText() {
+  const heading = `${candidate} · ${roleTitle}`;
+  const shareUrl = shareToken && origin ? `${origin}/s/${shareToken}` : null;
+
+  async function copy(text: string, done: string) {
     try {
-      await navigator.clipboard.writeText(sheetAsText(heading, template, result));
-      setMenuOpen(false);
-      flash("Copied as text");
+      await navigator.clipboard.writeText(text);
+      flash(done);
     } catch {
-      setError("Your browser blocked copying. Use Export PDF instead.");
+      setError("Your browser blocked copying. Select the text and copy it yourself.");
     }
   }
 
   async function setShare(enabled: boolean) {
     setError(null);
+    setShareBusy(true);
     const res = await fetch(`/api/evaluations/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ share: enabled }),
     });
     const data = await res.json().catch(() => ({}));
+    setShareBusy(false);
     if (!res.ok) return setError(data.error ?? "Could not change sharing.");
     setShareToken(data.shareToken);
-    if (data.shareToken) {
-      await navigator.clipboard.writeText(`${window.location.origin}/s/${data.shareToken}`).catch(() => {});
-      flash("Share link copied");
-    }
+    if (data.shareToken) await copy(`${window.location.origin}/s/${data.shareToken}`, "Share link copied");
   }
 
-  const shareUrl = shareToken ? `${typeof window !== "undefined" ? window.location.origin : ""}/s/${shareToken}` : null;
-  const gaps = result.fields.filter((f) => !f.assessed && !f.edited).length;
-  const checks = result.fields.filter((f) => f.needs_check).length;
+  const saveLabel = saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved, check your connection" : "All changes saved";
+
+  const shareBlock = (
+    <div>
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <Link2 className="size-4 text-indigo-600" aria-hidden /> Share with the recruiter
+      </p>
+      {shareUrl ? (
+        <>
+          <input className={`${inputClass} mt-3 py-2 text-sm`} readOnly value={shareUrl} onFocus={(e) => e.target.select()} aria-label="Share link" />
+          <div className="mt-2 flex gap-2">
+            <button className={`${secondaryButton} flex-1`} onClick={() => copy(shareUrl, "Share link copied")}>
+              <Copy className="size-4" aria-hidden /> Copy link
+            </button>
+            <button className={`${secondaryButton} text-rose-600`} onClick={() => setShare(false)} disabled={shareBusy}>
+              Stop sharing
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-slate-500">A read-only link. No account needed to open it.</p>
+          <button className={`${secondaryButton} mt-3 w-full`} onClick={() => setShare(true)} disabled={shareBusy}>
+            {shareBusy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Share2 className="size-4" aria-hidden />} Create share link
+          </button>
+        </>
+      )}
+    </div>
+  );
+
+  const recommendationEditor = (
+    <label className="block">
+      <span className="text-sm font-semibold text-ink">Overall recommendation</span>
+      <input
+        className={`${inputClass} mt-2 py-2.5`}
+        value={result.recommendation}
+        onChange={(e) => setResult({ ...result, recommendation: e.target.value })}
+      />
+    </label>
+  );
 
   return (
-    <div>
-      <div className="mt-3 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{heading}</h1>
-          <p className="text-sm text-slate-500">
-            {template.name} · {new Date(date).toLocaleDateString()}
-            <span className="print:hidden">
-              {" · "}
-              {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved, check your connection" : "Saved"}
-            </span>
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-600">Recommendation:</span>
-        <input
-          className="rounded-full border border-green-300 bg-green-50 px-3 py-1 text-sm font-medium text-green-800 print:border-0"
-          value={result.recommendation}
-          onChange={(e) => setResult({ ...result, recommendation: e.target.value })}
-          aria-label="Overall recommendation"
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+      <div className="min-w-0 space-y-5">
+        <EvaluationHeader
+          candidate={candidate}
+          roleTitle={roleTitle}
+          subtitle={
+            <>
+              {template.name} · {formatDate(date)}
+              <span className={`print:hidden ${saveState === "error" ? "text-rose-600" : ""}`}> · {saveLabel}</span>
+            </>
+          }
+          result={result}
         />
-      </div>
 
-      {(gaps > 0 || checks > 0) && (
-        <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-          {gaps > 0 && <Tag tone="amber">{gaps} not assessed</Tag>}
-          {checks > 0 && <Tag tone="red">{checks} need your check</Tag>}
+        <div className="lg:hidden print:hidden">
+          <Card>{recommendationEditor}</Card>
         </div>
-      )}
 
-      <div className="mt-4">
         <SheetView template={template} result={result} onChange={setResult} />
+
+        <details className="group rounded-2xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">
+          <summary className="flex cursor-pointer items-center gap-2 p-5 font-semibold text-ink">
+            <Mic className="size-4 text-indigo-600" aria-hidden /> Your notes
+          </summary>
+          <p className="whitespace-pre-wrap px-5 pb-5 text-sm leading-relaxed text-slate-600">{transcript}</p>
+        </details>
+
+        {roleId && (
+          <Link
+            href={`/app/roles/${roleId}`}
+            className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 print:hidden lg:hidden"
+          >
+            <Mic className="size-4" aria-hidden /> Record the next candidate
+          </Link>
+        )}
+        <ErrorNote message={error} />
       </div>
 
-      <details className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 print:hidden">
-        <summary className="cursor-pointer text-sm font-medium text-slate-700">Your notes (transcript)</summary>
-        <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{transcript}</p>
-      </details>
-
-      {roleId && (
-        <Link href={`/app/roles/${roleId}`} className="mt-6 block text-center text-sm font-medium text-accent underline print:hidden">
-          Next candidate for this role
-        </Link>
-      )}
-
-      <ErrorNote message={error} />
-
-      <BottomBar>
-        {menuOpen && (
-          <div className="mb-3 space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
-            <button className={`${secondaryButton} w-full`} onClick={copyText}>
-              Copy as text
-            </button>
-            {shareUrl ? (
-              <>
-                <input className={`${inputClass} text-sm`} readOnly value={shareUrl} onFocus={(e) => e.target.select()} aria-label="Share link" />
-                <div className="flex gap-2">
-                  <button
-                    className={`${secondaryButton} flex-1`}
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(shareUrl);
-                        flash("Share link copied");
-                      } catch {
-                        setError("Your browser blocked copying. Select the link above and copy it.");
-                      }
-                    }}
-                  >
-                    Copy link
-                  </button>
-                  <button className={`${secondaryButton} flex-1 text-red-600`} onClick={() => setShare(false)}>
-                    Stop sharing
-                  </button>
-                </div>
-              </>
-            ) : (
-              <button className={`${secondaryButton} w-full`} onClick={() => setShare(true)}>
-                Create read-only share link
-              </button>
-            )}
-          </div>
-        )}
-        {notice && <p className="mb-2 text-center text-sm text-green-700">{notice}</p>}
-        <div className="flex gap-2">
-          <button className={`${secondaryButton} px-4`} onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>
-            Share
+      <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block lg:self-start print:hidden">
+        <Card className="space-y-5">
+          <button className={`${primaryButton} !w-full`} onClick={() => window.print()}>
+            <Download className="size-4" aria-hidden /> Export PDF
           </button>
-          <button className={primaryButton} onClick={() => window.print()}>
-            Export PDF
+          <button className={`${secondaryButton} w-full`} onClick={() => copy(sheetAsText(heading, template, result), "Copied as text")}>
+            <Copy className="size-4" aria-hidden /> Copy as text
+          </button>
+          <div className="border-t border-slate-100 pt-5">{shareBlock}</div>
+        </Card>
+        <Card>{recommendationEditor}</Card>
+        <Card>
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Mic className="size-4 text-indigo-600" aria-hidden /> Your notes
+          </p>
+          <p className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{transcript}</p>
+        </Card>
+        {roleId && (
+          <Link
+            href={`/app/roles/${roleId}`}
+            className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50"
+          >
+            <Mic className="size-4" aria-hidden /> Record the next candidate
+          </Link>
+        )}
+        {notice && (
+          <p className="animate-rise flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700">
+            <Check className="size-4" aria-hidden /> {notice}
+          </p>
+        )}
+      </aside>
+
+      {/* Phone: sticky actions, with share and copy in a bottom sheet */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/80 bg-white/90 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 backdrop-blur lg:hidden print:hidden">
+        {notice && (
+          <p className="mb-2 flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700">
+            <Check className="size-4" aria-hidden /> {notice}
+          </p>
+        )}
+        <div className="mx-auto flex max-w-xl gap-2">
+          <button className={`${secondaryButton} px-4`} onClick={() => setSheetOpen(true)} aria-expanded={sheetOpen}>
+            <Share2 className="size-4" aria-hidden /> Share
+          </button>
+          <button className={`${primaryButton} flex-1`} onClick={() => window.print()}>
+            <Download className="size-4" aria-hidden /> Export PDF
           </button>
         </div>
-      </BottomBar>
+      </div>
+
+      {sheetOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden print:hidden" role="dialog" aria-modal="true" aria-label="Share and copy">
+          <button className="absolute inset-0 bg-slate-900/40" onClick={() => setSheetOpen(false)} aria-label="Close" />
+          <div className="animate-rise absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-2xl">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200" />
+            <div className="mb-4 flex items-center justify-between">
+              <p className="font-semibold text-ink">Share and copy</p>
+              <button onClick={() => setSheetOpen(false)} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Close">
+                <X className="size-5" aria-hidden />
+              </button>
+            </div>
+            {shareBlock}
+            <button className={`${secondaryButton} mt-4 w-full`} onClick={() => copy(sheetAsText(heading, template, result), "Copied as text")}>
+              <Copy className="size-4" aria-hidden /> Copy as text
+            </button>
+            <ErrorNote message={error} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

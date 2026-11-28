@@ -1,5 +1,8 @@
+import { Lock } from "lucide-react";
+import { EvaluationHeader } from "@/components/EvaluationHeader";
 import { SheetView } from "@/components/SheetView";
-import { Page, Tag } from "@/components/ui";
+import { Logo } from "@/components/ui";
+import { formatDate } from "@/lib/scores";
 import { createClient } from "@/lib/supabase/server";
 import { TemplateStructure, type EvaluationResult } from "@/lib/types";
 
@@ -14,6 +17,22 @@ type Shared = {
   created_at: string;
 };
 
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-dvh">
+      <header className="border-b border-slate-200/70 bg-white/80 backdrop-blur print:hidden">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
+          <Logo />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+            <Lock className="size-3.5" aria-hidden /> Read-only
+          </span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 md:py-12">{children}</main>
+    </div>
+  );
+}
+
 // Read-only view for the recruiter or hiring manager. No account needed.
 export default async function SharedEvaluation({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -23,30 +42,31 @@ export default async function SharedEvaluation({ params }: { params: Promise<{ t
 
   if (!shared) {
     return (
-      <Page>
-        <p className="text-xl font-bold">Debrief</p>
-        <h1 className="mt-8 text-2xl font-bold">This evaluation is no longer shared</h1>
-        <p className="mt-2 text-slate-600">Ask the interviewer for a new link.</p>
-      </Page>
+      <Shell>
+        <div className="py-16 text-center">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <Lock className="size-6" aria-hidden />
+          </span>
+          <h1 className="mt-5 text-2xl font-bold text-ink">This evaluation is no longer shared</h1>
+          <p className="mt-2 text-slate-600">Ask the interviewer for a new link.</p>
+        </div>
+      </Shell>
     );
   }
 
   const template = TemplateStructure.parse(shared.template);
   return (
-    <Page>
-      <p className="text-sm font-bold tracking-tight text-slate-500">Debrief · shared evaluation</p>
-      <h1 className="mt-3 text-2xl font-bold">
-        {shared.candidate_label} · {shared.role_title}
-      </h1>
-      <p className="text-sm text-slate-500">
-        {template.name} · {new Date(shared.created_at).toLocaleDateString()}
-      </p>
-      <div className="mt-3">
-        <Tag tone="green">Recommendation: {shared.result.recommendation}</Tag>
-      </div>
-      <div className="mt-4">
+    <Shell>
+      <div className="space-y-5">
+        <EvaluationHeader
+          candidate={shared.candidate_label}
+          roleTitle={shared.role_title}
+          subtitle={`${template.name} · ${formatDate(shared.created_at)}`}
+          result={shared.result}
+        />
         <SheetView template={template} result={shared.result} />
+        <p className="text-center text-xs text-slate-400">Filled with Debrief from the interviewer&apos;s own notes.</p>
       </div>
-    </Page>
+    </Shell>
   );
 }

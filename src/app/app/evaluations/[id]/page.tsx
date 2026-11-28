@@ -19,10 +19,11 @@ export default async function EvaluationPage({ params }: { params: Promise<{ id:
 
   return (
     <Page>
-      <BackLink href={role ? `/app/roles/${role.id}` : "/app"}>← {role?.title ?? "Back"}</BackLink>
+      <BackLink href={role ? `/app/roles/${role.id}` : "/app"}>{role?.title ?? "Back"}</BackLink>
       <SheetEditor
         id={ev.id}
-        heading={`${ev.candidate_label} · ${role?.title ?? ""}`}
+        candidate={ev.candidate_label}
+        roleTitle={role?.title ?? ""}
         date={ev.created_at}
         template={TemplateStructure.parse(ev.template_snapshot)}
         initial={ev.result as EvaluationResult}
