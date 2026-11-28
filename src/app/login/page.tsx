@@ -1,10 +1,9 @@
 "use client";
 
 import { LoaderCircle, Quote, ShieldCheck } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useActionState, useState } from "react";
+import { useActionState } from "react";
 import { ErrorNote, Logo, LogoMark, inputClass, primaryButton } from "@/components/ui";
-import { signIn, signUp, type AuthState } from "./actions";
+import { signIn, type AuthState } from "./actions";
 
 function BrandPanel() {
   return (
@@ -36,8 +35,7 @@ function BrandPanel() {
 }
 
 function LoginForm() {
-  const [mode, setMode] = useState<"in" | "up">(useSearchParams().get("mode") === "signup" ? "up" : "in");
-  const [state, action, pending] = useActionState<AuthState, FormData>(mode === "in" ? signIn : signUp, { error: null });
+  const [state, action, pending] = useActionState<AuthState, FormData>(signIn, { error: null });
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
@@ -47,9 +45,9 @@ function LoginForm() {
           <Logo />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <h1 className="text-3xl font-bold tracking-tight text-ink">{mode === "in" ? "Welcome back" : "Create your account"}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Welcome back</h1>
           <p className="mt-2 text-slate-600">
-            {mode === "in" ? "Sign in to your roles and evaluations." : "Set up your first role in about two minutes."}
+            Sign in to your roles and evaluations.
           </p>
 
           <form action={action} className="mt-8 space-y-4" data-nav="true">
@@ -62,27 +60,20 @@ function LoginForm() {
               <input
                 name="password"
                 type="password"
-                autoComplete={mode === "in" ? "current-password" : "new-password"}
+                autoComplete="current-password"
                 required
-                minLength={mode === "up" ? 8 : undefined}
                 className={`${inputClass} mt-1.5`}
               />
-              {mode === "up" && <span className="mt-1 block text-xs text-slate-500">At least 8 characters</span>}
             </label>
             <ErrorNote message={state.error} />
             {state.notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{state.notice}</p>}
             <button className={`${primaryButton} !w-full`} disabled={pending} aria-busy={pending}>
               {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
-              {pending ? (mode === "in" ? "Signing in…" : "Creating your account…") : mode === "in" ? "Sign in" : "Create account"}
+              {pending ? "Signing in…" : "Sign in"}
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-600">
-            {mode === "in" ? "New to Debrief? " : "Already have an account? "}
-            <button type="button" onClick={() => setMode(mode === "in" ? "up" : "in")} className="font-semibold text-indigo-600 hover:underline">
-              {mode === "in" ? "Create an account" : "Sign in"}
-            </button>
-          </p>
+          <p className="mt-6 text-center text-sm text-slate-500">Access is by invitation during testing.</p>
 
         </div>
       </main>
@@ -91,9 +82,5 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
-  return (
-    <Suspense>
-      <LoginForm />
-    </Suspense>
-  );
+  return <LoginForm />;
 }

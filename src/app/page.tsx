@@ -22,8 +22,8 @@ const WAVE = [6, 14, 22, 12, 28, 18, 32, 20, 10, 24, 30, 16, 8, 20, 26, 12, 18, 
 
 function StartButton({ className = "" }: { className?: string }) {
   return (
-    <Link href="/login?mode=signup" className={`${primaryButton} md:px-6 ${className}`}>
-      Get started free <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
+    <Link href="/login" className={`${primaryButton} md:px-6 ${className}`}>
+      Sign in <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
     </Link>
   );
 }
@@ -115,7 +115,7 @@ export default async function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         <Logo />
         <nav className="flex items-center gap-2">
-          <Link href="/login" className={ghostButton}>
+          <Link href="/login" className={`${ghostButton} md:hidden`}>
             <LinkIcon /> Sign in
           </Link>
           <StartButton className="hidden md:inline-flex" />
@@ -138,7 +138,7 @@ export default async function Landing() {
             </p>
             <div className="mt-8 hidden items-center gap-4 md:flex">
               <StartButton />
-              <span className="text-sm text-slate-500">Free for individual interviewers</span>
+              <span className="text-sm text-slate-500">Invite-only while we test</span>
             </div>
             <ul className="mt-8 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
               <li className="flex items-center gap-2">
@@ -197,13 +197,13 @@ export default async function Landing() {
             <LogoMark className="mx-auto size-12" />
             <h2 className="mt-5 text-2xl font-bold md:text-3xl">Write your next feedback in two minutes</h2>
             <p className="mx-auto mt-3 max-w-xl text-indigo-100">
-              Create a free account, upload your evaluation sheet, and record your first debrief.
+              Sign in, upload your evaluation sheet, and record your first debrief.
             </p>
             <Link
-              href="/login?mode=signup"
+              href="/login"
               className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-indigo-700 shadow-lg transition hover:bg-indigo-50 active:scale-[0.98]"
             >
-              Get started free <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
+              Sign in <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
             </Link>
           </div>
         </section>
