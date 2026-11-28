@@ -1,7 +1,9 @@
-import { Lock } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
+import Link from "next/link";
 import { EvaluationHeader } from "@/components/EvaluationHeader";
+import { LinkIcon } from "@/components/pending";
 import { SheetView } from "@/components/SheetView";
-import { Logo } from "@/components/ui";
+import { Logo, LogoMark } from "@/components/ui";
 import { formatDate } from "@/lib/scores";
 import { createClient } from "@/lib/supabase/server";
 import { TemplateStructure, type EvaluationResult } from "@/lib/types";
@@ -30,6 +32,29 @@ function Shell({ children }: { children: React.ReactNode }) {
       </header>
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 md:py-12">{children}</main>
     </div>
+  );
+}
+
+/** The referral loop: every shared sheet invites the recruiter or panelist reading it. */
+function TryDebrief() {
+  return (
+    <aside className="brand-gradient relative overflow-hidden rounded-2xl p-6 text-white shadow-lg shadow-indigo-600/20 print:hidden md:flex md:items-center md:justify-between md:gap-6 md:p-8">
+      <div className="flex items-start gap-4">
+        <LogoMark className="size-11 bg-white/15 shadow-none" />
+        <div>
+          <p className="text-lg font-semibold">Write feedback like this in two minutes</p>
+          <p className="mt-1 text-sm text-indigo-100">
+            Talk after the interview; Debrief fills your company&apos;s own sheet, with your words as evidence.
+          </p>
+        </div>
+      </div>
+      <Link
+        href="/?ref=share"
+        className="mt-5 inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-indigo-700 shadow transition hover:bg-indigo-50 active:scale-[0.98] md:mt-0 md:w-auto"
+      >
+        Try Debrief free <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
+      </Link>
+    </aside>
   );
 }
 
@@ -66,6 +91,7 @@ export default async function SharedEvaluation({ params }: { params: Promise<{ t
         />
         <SheetView template={template} result={shared.result} />
         <p className="text-center text-xs text-slate-400">Filled with Debrief from the interviewer&apos;s own notes.</p>
+        <TryDebrief />
       </div>
     </Shell>
   );
