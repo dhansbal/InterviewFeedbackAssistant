@@ -47,7 +47,7 @@ export function Recorder({ roleId }: { roleId: string }) {
   async function submit(payload: { audio?: Blob; notes?: string }) {
     setError(null);
     setPhase("processing");
-    setStep(0);
+    setStep(payload.audio ? 0 : 1); // typed notes skip transcription
     const stepTimer = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 9000);
 
     const form = new FormData();

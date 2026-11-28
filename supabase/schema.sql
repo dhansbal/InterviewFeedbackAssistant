@@ -40,6 +40,10 @@ create index if not exists roles_owner_idx on roles (owner);
 create index if not exists templates_owner_idx on templates (owner);
 create index if not exists evaluations_role_idx on evaluations (role_id);
 
+-- Newer Supabase projects don't grant table access to signed-in users by default.
+-- Row level security below still limits each user to their own rows.
+grant select, insert, update, delete on templates, roles, evaluations to authenticated;
+
 alter table templates enable row level security;
 alter table roles enable row level security;
 alter table evaluations enable row level security;

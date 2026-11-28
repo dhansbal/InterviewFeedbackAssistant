@@ -54,9 +54,13 @@ export function SheetEditor({ id, heading, date, template, initial, transcript, 
   };
 
   async function copyText() {
-    await navigator.clipboard.writeText(sheetAsText(heading, template, result));
-    setMenuOpen(false);
-    flash("Copied as text");
+    try {
+      await navigator.clipboard.writeText(sheetAsText(heading, template, result));
+      setMenuOpen(false);
+      flash("Copied as text");
+    } catch {
+      setError("Your browser blocked copying. Use Export PDF instead.");
+    }
   }
 
   async function setShare(enabled: boolean) {
@@ -141,8 +145,12 @@ export function SheetEditor({ id, heading, date, template, initial, transcript, 
                   <button
                     className={`${secondaryButton} flex-1`}
                     onClick={async () => {
-                      await navigator.clipboard.writeText(shareUrl);
-                      flash("Share link copied");
+                      try {
+                        await navigator.clipboard.writeText(shareUrl);
+                        flash("Share link copied");
+                      } catch {
+                        setError("Your browser blocked copying. Select the link above and copy it.");
+                      }
                     }}
                   >
                     Copy link
