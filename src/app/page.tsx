@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LinkIcon, SubmitButton } from "@/components/pending";
 import { Logo, LogoMark, Tag, ghostButton, primaryButton } from "@/components/ui";
 import { sampleNote, sampleResult, sampleTemplate } from "@/lib/sample";
 import { scaleLabel, scoreTone } from "@/lib/scores";
@@ -22,10 +23,10 @@ const WAVE = [6, 14, 22, 12, 28, 18, 32, 20, 10, 24, 30, 16, 8, 20, 26, 12, 18, 
 
 function DemoButton({ className = "" }: { className?: string }) {
   return (
-    <form action={signInDemo} className={className}>
-      <button className={`${primaryButton} md:px-6`}>
-        Try the demo <ArrowRight className="size-4" aria-hidden />
-      </button>
+    <form action={signInDemo} className={className} data-nav="true">
+      <SubmitButton className={`${primaryButton} md:px-6`} pendingLabel="Opening the demo…" icon={<ArrowRight className="size-4" aria-hidden />}>
+        Try the demo
+      </SubmitButton>
     </form>
   );
 }
@@ -118,7 +119,7 @@ export default async function Landing() {
         <Logo />
         <nav className="flex items-center gap-2">
           <Link href="/login" className={ghostButton}>
-            Sign in
+            <LinkIcon /> Sign in
           </Link>
           <DemoButton className="hidden md:block" />
         </nav>
@@ -201,10 +202,14 @@ export default async function Landing() {
             <p className="mx-auto mt-3 max-w-xl text-indigo-100">
               Try the demo with a sample role, or sign up and upload your own evaluation sheet.
             </p>
-            <form action={signInDemo} className="mt-8">
-              <button className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-indigo-700 shadow-lg transition hover:bg-indigo-50">
-                Try the demo <ArrowRight className="size-4" aria-hidden />
-              </button>
+            <form action={signInDemo} className="mt-8" data-nav="true">
+              <SubmitButton
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-indigo-700 shadow-lg transition hover:bg-indigo-50 disabled:opacity-80"
+                pendingLabel="Opening the demo…"
+                icon={<ArrowRight className="size-4" aria-hidden />}
+              >
+                Try the demo
+              </SubmitButton>
             </form>
           </div>
         </section>

@@ -2,6 +2,7 @@
 
 import { Check, Keyboard, LoaderCircle, Mic, RotateCcw, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { startNavProgress } from "@/components/pending";
 import { useEffect, useRef, useState } from "react";
 import { ActionBar, Card, ErrorNote, inputClass, primaryButton } from "@/components/ui";
 import { formatBytes } from "@/lib/limits";
@@ -107,6 +108,7 @@ export function Recorder({ roleId }: { roleId: string }) {
       const data = await res.json().catch(() => ({ error: "Something went wrong. Try again." }));
       if (!res.ok) throw new Error(data.error);
       setPending(null);
+      startNavProgress();
       router.push(`/app/evaluations/${data.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");

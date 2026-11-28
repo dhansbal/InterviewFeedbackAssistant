@@ -1,5 +1,6 @@
 import { ArrowRight, Briefcase, FileText, Mic, Plus, Users } from "lucide-react";
 import Link from "next/link";
+import { LinkIcon } from "@/components/pending";
 import { ActionBar, Card, Page, PageHeader, primaryButton } from "@/components/ui";
 import { getUser } from "@/lib/supabase/server";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 function NewRoleButton() {
   return (
     <Link href="/app/roles/new" className={primaryButton}>
-      <Plus className="size-4" aria-hidden /> New role
+      <LinkIcon icon={<Plus className="size-4" aria-hidden />} /> New role
     </Link>
   );
 }
@@ -56,7 +57,9 @@ export default async function RolesPage() {
                     <span className="flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                       <Briefcase className="size-5" aria-hidden />
                     </span>
-                    <ArrowRight className="size-5 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500" aria-hidden />
+                    <span className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500">
+                      <LinkIcon className="size-5 text-indigo-500" icon={<ArrowRight className="size-5" aria-hidden />} />
+                    </span>
                   </div>
                   <p className="mt-4 text-lg font-semibold text-ink">{r.title}</p>
                   <div className="mt-auto space-y-1.5 pt-4 text-sm text-slate-500">

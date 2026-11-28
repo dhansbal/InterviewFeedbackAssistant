@@ -2,6 +2,7 @@
 
 import { Bookmark, Check, FileText, FileUp, Keyboard, LoaderCircle, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { startNavProgress } from "@/components/pending";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActionBar, Card, ErrorNote, inputClass, primaryButton } from "@/components/ui";
 import {
@@ -247,6 +248,7 @@ export function NewRoleForm({ templates }: { templates: { id: string; name: stri
       const res = await fetch("/api/roles", { method: "POST", body: form });
       const data = await res.json().catch(() => ({ error: "Something went wrong. Try again." }));
       if (!res.ok) throw new Error(data.error);
+      startNavProgress();
       router.push(data.confirmTemplateId ? `/app/templates/${data.confirmTemplateId}?role=${data.roleId}` : `/app/roles/${data.roleId}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");

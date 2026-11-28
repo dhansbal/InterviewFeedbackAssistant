@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+import { SubmitButton } from "@/components/pending";
 import { Logo, ghostButton } from "@/components/ui";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
@@ -20,11 +21,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ) : (
               user?.email && <span className="hidden max-w-56 truncate text-sm text-slate-500 md:inline">{user.email}</span>
             )}
-            <form action={signOut}>
-              <button className={ghostButton} aria-label="Sign out">
+            <form action={signOut} data-nav="true">
+              <SubmitButton className={ghostButton} aria-label="Sign out" icon={<span className="hidden sm:inline">Sign out</span>}>
                 <LogOut className="size-4" aria-hidden />
-                <span className="hidden sm:inline">Sign out</span>
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </div>

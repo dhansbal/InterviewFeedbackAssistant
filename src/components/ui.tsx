@@ -1,11 +1,12 @@
 import { ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
+import { LinkIcon } from "./pending";
 import type { ComponentProps, ReactNode } from "react";
 
 /* ---------- Buttons and inputs ---------- */
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const primaryButton = `${buttonBase} w-full bg-accent px-5 py-3.5 text-base text-white shadow-lg shadow-indigo-600/20 hover:bg-accent-strong md:w-auto md:py-3`;
 
@@ -123,7 +124,7 @@ export function BackLink({ children, ...props }: ComponentProps<typeof Link>) {
       {...props}
       className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900 print:hidden"
     >
-      <ArrowLeft className="size-4" aria-hidden />
+      <LinkIcon icon={<ArrowLeft className="size-4" aria-hidden />} />
       {children}
     </Link>
   );

@@ -4,6 +4,7 @@ import { Check, Copy, Download, Link2, LoaderCircle, Mic, Share2, X } from "luci
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EvaluationHeader } from "@/components/EvaluationHeader";
+import { LinkIcon } from "@/components/pending";
 import { SheetView, sheetAsText } from "@/components/SheetView";
 import { Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { formatDate } from "@/lib/scores";
@@ -162,7 +163,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
             href={`/app/roles/${roleId}`}
             className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 print:hidden lg:hidden"
           >
-            <Mic className="size-4" aria-hidden /> Record the next candidate
+            <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> Record the next candidate
           </Link>
         )}
         <ErrorNote message={error} />
@@ -190,7 +191,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
             href={`/app/roles/${roleId}`}
             className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50"
           >
-            <Mic className="size-4" aria-hidden /> Record the next candidate
+            <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> Record the next candidate
           </Link>
         )}
         {notice && (

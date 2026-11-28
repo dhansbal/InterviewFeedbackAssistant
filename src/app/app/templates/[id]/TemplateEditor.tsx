@@ -2,6 +2,7 @@
 
 import { Check, Plus, Trash } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { startNavProgress } from "@/components/pending";
 import { useState } from "react";
 import { ActionBar, Card, ErrorNote, inputClass, primaryButton } from "@/components/ui";
 import type { TemplateField, TemplateStructure } from "@/lib/types";
@@ -67,6 +68,7 @@ export function TemplateEditor({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Could not save. Try again.");
+      startNavProgress();
       router.push(roleId ? `/app/roles/${roleId}` : "/app");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save. Try again.");

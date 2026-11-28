@@ -1,6 +1,7 @@
 import { ChevronRight, ListChecks, Pencil, Users } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LinkIcon } from "@/components/pending";
 import { Avatar, BackLink, Card, Page, PageHeader, Stepper, Tag } from "@/components/ui";
 import { formatDate, recommendationTone } from "@/lib/scores";
 import { getUser } from "@/lib/supabase/server";
@@ -45,7 +46,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
               href={`/app/templates/${role.template_id}?role=${role.id}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
             >
-              <Pencil className="size-4" aria-hidden /> Edit sheet
+              <LinkIcon icon={<Pencil className="size-4" aria-hidden />} /> Edit sheet
             </Link>
           )
         }
@@ -92,7 +93,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
                         <span className="text-xs text-slate-500">{formatDate(e.created_at)}</span>
                       </span>
                       {e.recommendation && <Tag tone={recommendationTone(e.recommendation)}>{e.recommendation}</Tag>}
-                      <ChevronRight className="size-4 text-slate-300" aria-hidden />
+                      <LinkIcon className="size-4 text-indigo-500" icon={<ChevronRight className="size-4 text-slate-300" aria-hidden />} />
                     </Link>
                   </li>
                 ))}

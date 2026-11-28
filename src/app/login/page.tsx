@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight, Quote, ShieldCheck } from "lucide-react";
+import { ArrowRight, LoaderCircle, Quote, ShieldCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState, useState } from "react";
+import { SubmitButton } from "@/components/pending";
 import { ErrorNote, Logo, LogoMark, inputClass, primaryButton } from "@/components/ui";
 import { signIn, signInDemo, signUp, type AuthState } from "./actions";
 
@@ -53,7 +54,7 @@ function LoginForm() {
             {mode === "in" ? "Sign in to your roles and evaluations." : "Set up your first role in about two minutes."}
           </p>
 
-          <form action={action} className="mt-8 space-y-4">
+          <form action={action} className="mt-8 space-y-4" data-nav="true">
             <label className="block">
               <span className="text-sm font-medium text-slate-700">Email</span>
               <input name="email" type="email" autoComplete="email" required className={`${inputClass} mt-1.5`} />
@@ -72,8 +73,9 @@ function LoginForm() {
             </label>
             <ErrorNote message={state.error} />
             {state.notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{state.notice}</p>}
-            <button className={`${primaryButton} !w-full`} disabled={pending}>
-              {pending ? "One moment…" : mode === "in" ? "Sign in" : "Create account"}
+            <button className={`${primaryButton} !w-full`} disabled={pending} aria-busy={pending}>
+              {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+              {pending ? (mode === "in" ? "Signing in…" : "Creating your account…") : mode === "in" ? "Sign in" : "Create account"}
             </button>
           </form>
 
@@ -87,10 +89,14 @@ function LoginForm() {
           <div className="mt-8 flex items-center gap-3 text-xs uppercase tracking-wider text-slate-400">
             <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
           </div>
-          <form action={signInDemo} className="mt-6">
-            <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 font-semibold text-indigo-700 transition hover:bg-indigo-100">
-              Explore the demo account <ArrowRight className="size-4" aria-hidden />
-            </button>
+          <form action={signInDemo} className="mt-6" data-nav="true">
+            <SubmitButton
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-80"
+              pendingLabel="Opening the demo…"
+              icon={<ArrowRight className="size-4" aria-hidden />}
+            >
+              Explore the demo account
+            </SubmitButton>
           </form>
           {demoDown && <ErrorNote message="The demo account isn't set up yet." />}
         </div>
