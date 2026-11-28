@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Debrief
 
-## Getting Started
+Upload your company's interview evaluation sheet once. After each interview, talk for 2 minutes and get the sheet filled in, with the quote behind every rating and the criteria you didn't cover flagged.
 
-First, run the development server:
+Stack: Next.js on Vercel, Supabase (database + login), Claude API (reads sheets, fills them), OpenAI transcription (voice to text).
+
+## How it works
+
+1. **Set up a role**: title, job description (PDF, image or pasted text), and an evaluation sheet: a saved one, a new upload, or criteria suggested from the job description.
+2. **Confirm the sheet**: Claude reads the upload into sections, fields and a rating scale; the interviewer fixes anything it got wrong.
+3. **Record**: up to 3 minutes in the browser (typed notes as a fallback). Audio goes to the transcription API and is never stored.
+4. **Fill**: Claude fills every field from the transcript and must quote the notes word for word. Our code (`checkEvidence` in `src/lib/ai.ts`) drops any quote that isn't in the transcript and marks that field "Needs your check".
+5. **Review and export**: edit in place (autosaved), export PDF, copy as text, or create a read-only share link.
+
+## Setup (about 15 minutes)
+
+1. **Supabase**: create a project. In SQL Editor, run `supabase/schema.sql`. In Authentication > Users, add the demo user (email + password) and tick "Auto confirm".
+2. **API keys**: create an Anthropic API key and an OpenAI API key, and set a monthly spend limit on each.
+3. **Local run**: copy `.env.example` to `.env.local`, fill it in, then:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+4. **Deploy**: push to GitHub, import the repo in Vercel, add the same environment variables, deploy.
+5. In Supabase > Authentication > URL Configuration, set the Site URL to your Vercel URL.
+
+## Checks
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx tsx scripts/check-logic.ts   # evidence check + output schemas, no API calls
+npm run build
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
