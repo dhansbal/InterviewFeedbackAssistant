@@ -32,18 +32,6 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   redirect("/app");
 }
 
-/** Signs into the shared demo account so reviewers can try the full journey. */
-export async function signInDemo() {
-  const email = process.env.DEMO_EMAIL;
-  const password = process.env.DEMO_PASSWORD;
-  if (!email || !password) redirect("/login?demo=unavailable");
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect("/login?demo=unavailable");
-  redirect("/app");
-}
-
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowRight, LoaderCircle, Quote, ShieldCheck } from "lucide-react";
+import { LoaderCircle, Quote, ShieldCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState, useState } from "react";
-import { SubmitButton } from "@/components/pending";
 import { ErrorNote, Logo, LogoMark, inputClass, primaryButton } from "@/components/ui";
-import { signIn, signInDemo, signUp, type AuthState } from "./actions";
+import { signIn, signUp, type AuthState } from "./actions";
 
 function BrandPanel() {
   return (
@@ -37,9 +36,8 @@ function BrandPanel() {
 }
 
 function LoginForm() {
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up">(useSearchParams().get("mode") === "signup" ? "up" : "in");
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "in" ? signIn : signUp, { error: null });
-  const demoDown = useSearchParams().get("demo") === "unavailable";
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
@@ -86,19 +84,6 @@ function LoginForm() {
             </button>
           </p>
 
-          <div className="mt-8 flex items-center gap-3 text-xs uppercase tracking-wider text-slate-400">
-            <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
-          </div>
-          <form action={signInDemo} className="mt-6" data-nav="true">
-            <SubmitButton
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-80"
-              pendingLabel="Opening the demo…"
-              icon={<ArrowRight className="size-4" aria-hidden />}
-            >
-              Explore the demo account
-            </SubmitButton>
-          </form>
-          {demoDown && <ErrorNote message="The demo account isn't set up yet." />}
         </div>
       </main>
     </div>

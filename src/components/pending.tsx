@@ -73,7 +73,7 @@ function ProgressBar() {
       start();
     };
     const onSubmit = (e: SubmitEvent) => {
-      // Server-action forms (sign in, demo, sign out) navigate when they finish.
+      // Server-action forms (sign in, sign up, sign out) navigate when they finish.
       if ((e.target as HTMLFormElement | null)?.dataset.nav === "true") start();
     };
     document.addEventListener("click", onClick, true);

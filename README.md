@@ -14,7 +14,7 @@ Stack: Next.js on Vercel, Supabase (database + login), Claude API (reads sheets,
 
 ## Setup (about 15 minutes)
 
-1. **Supabase**: create a project. In SQL Editor, run `supabase/schema.sql`. In Authentication > Users, add the demo user (email + password) and tick "Auto confirm".
+1. **Supabase**: create a project. In SQL Editor, run `supabase/schema.sql`. In Authentication > Users, add a demo user (email + password, "Auto confirm" ticked) and share its login privately with reviewers. There is no public demo button: every AI feature needs a signed-in account.
 2. **API keys**: create an Anthropic API key and an OpenAI API key, and set a monthly spend limit on each.
 3. **Local run**: copy `.env.example` to `.env.local`, fill it in, then:
 

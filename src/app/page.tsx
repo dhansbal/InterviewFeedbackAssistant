@@ -12,22 +12,19 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LinkIcon, SubmitButton } from "@/components/pending";
+import { LinkIcon } from "@/components/pending";
 import { Logo, LogoMark, Tag, ghostButton, primaryButton } from "@/components/ui";
 import { sampleNote, sampleResult, sampleTemplate } from "@/lib/sample";
 import { scaleLabel, scoreTone } from "@/lib/scores";
 import { getUser } from "@/lib/supabase/server";
-import { signInDemo } from "./login/actions";
 
 const WAVE = [6, 14, 22, 12, 28, 18, 32, 20, 10, 24, 30, 16, 8, 20, 26, 12, 18, 28, 14, 22, 10, 16, 24, 8];
 
-function DemoButton({ className = "" }: { className?: string }) {
+function StartButton({ className = "" }: { className?: string }) {
   return (
-    <form action={signInDemo} className={className} data-nav="true">
-      <SubmitButton className={`${primaryButton} md:px-6`} pendingLabel="Opening the demo…" icon={<ArrowRight className="size-4" aria-hidden />}>
-        Try the demo
-      </SubmitButton>
-    </form>
+    <Link href="/login?mode=signup" className={`${primaryButton} md:px-6 ${className}`}>
+      Get started free <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
+    </Link>
   );
 }
 
@@ -121,7 +118,7 @@ export default async function Landing() {
           <Link href="/login" className={ghostButton}>
             <LinkIcon /> Sign in
           </Link>
-          <DemoButton className="hidden md:block" />
+          <StartButton className="hidden md:inline-flex" />
         </nav>
       </header>
 
@@ -140,8 +137,8 @@ export default async function Landing() {
               rating with your words, and flags what you didn&apos;t cover.
             </p>
             <div className="mt-8 hidden items-center gap-4 md:flex">
-              <DemoButton />
-              <span className="text-sm text-slate-500">No sign-up needed</span>
+              <StartButton />
+              <span className="text-sm text-slate-500">Free for individual interviewers</span>
             </div>
             <ul className="mt-8 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
               <li className="flex items-center gap-2">
@@ -200,17 +197,14 @@ export default async function Landing() {
             <LogoMark className="mx-auto size-12" />
             <h2 className="mt-5 text-2xl font-bold md:text-3xl">Write your next feedback in two minutes</h2>
             <p className="mx-auto mt-3 max-w-xl text-indigo-100">
-              Try the demo with a sample role, or sign up and upload your own evaluation sheet.
+              Create a free account, upload your evaluation sheet, and record your first debrief.
             </p>
-            <form action={signInDemo} className="mt-8" data-nav="true">
-              <SubmitButton
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-indigo-700 shadow-lg transition hover:bg-indigo-50 disabled:opacity-80"
-                pendingLabel="Opening the demo…"
-                icon={<ArrowRight className="size-4" aria-hidden />}
-              >
-                Try the demo
-              </SubmitButton>
-            </form>
+            <Link
+              href="/login?mode=signup"
+              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-indigo-700 shadow-lg transition hover:bg-indigo-50 active:scale-[0.98]"
+            >
+              Get started free <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
+            </Link>
           </div>
         </section>
       </main>
@@ -220,7 +214,7 @@ export default async function Landing() {
       </footer>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/80 bg-white/90 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 backdrop-blur md:hidden">
-        <DemoButton />
+        <StartButton />
       </div>
     </div>
   );
