@@ -49,7 +49,7 @@ export function Welcome() {
       <main className="flex flex-col justify-start bg-white px-5 py-6 lg:justify-center sm:px-8 lg:px-16">
         <div className="mx-auto w-full max-w-sm">
           <h2 className="text-xl font-semibold tracking-tight text-ink">Sign in</h2>
-          <p className="mt-1 text-sm text-slate-500">Access is by invitation while we test.</p>
+          <p className="mt-1 text-sm text-slate-500">Access is by invitation while we test. Testers: use the login you were sent.</p>
           <form action={action} className="mt-6 space-y-4" data-nav="true">
             <label className="block">
               <span className="text-sm font-medium text-slate-700">Work email</span>
