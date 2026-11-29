@@ -137,13 +137,13 @@ export function VoiceNote({
     <div className="flex flex-col items-center py-2">
       <div className="relative flex size-40 items-center justify-center">
         <svg viewBox="0 0 200 200" className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx="100" cy="100" r="92" fill="none" stroke="#eef2ff" strokeWidth="8" />
+          <circle cx="100" cy="100" r="92" fill="none" stroke="#e8edf5" strokeWidth="8" />
           <circle
             cx="100"
             cy="100"
             r="92"
             fill="none"
-            stroke={recording ? "#e11d48" : "#4f46e5"}
+            stroke={recording ? "#e11d48" : "#1f4fd6"}
             strokeWidth="8"
             strokeLinecap="round"
             strokeDasharray={RING}
@@ -157,7 +157,7 @@ export function VoiceNote({
           onClick={recording ? stop : start}
           aria-label={recording ? "Stop recording" : "Start recording"}
           className={`relative flex size-28 items-center justify-center rounded-full text-white shadow-xl transition hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-8 ${
-            recording ? "bg-rose-600 shadow-rose-600/30 focus-visible:ring-rose-200" : "brand-gradient shadow-indigo-600/30 focus-visible:ring-indigo-200"
+            recording ? "bg-rose-600 focus-visible:ring-rose-200" : "bg-accent focus-visible:ring-blue-200"
           }`}
         >
           {recording ? <Square className="size-8 fill-current" aria-hidden /> : <Mic className="size-10" aria-hidden />}

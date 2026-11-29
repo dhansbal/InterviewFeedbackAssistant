@@ -1,32 +1,34 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-accent: #4f46e5;
-  --color-accent-strong: #4338ca;
-  --color-accent-soft: #eef2ff;
-  --color-ink: #0b1020;
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-mono);
+  --color-accent: #1f4fd6;
+  --color-accent-strong: #193fae;
+  --color-accent-soft: #eaf0fd;
+  --color-ink: #0f1b2d;
+  --color-navy: #0f2747;
 }
 
 html {
   color-scheme: light;
+  /* Denser, enterprise type scale: 1rem = 15px */
+  font-size: 15px;
 }
 
 body {
-  background: #f7f8fc;
-  color: #0b1020;
+  background: #f4f6f9;
+  color: #0f1b2d;
+  font-feature-settings: "cv11", "ss01";
 }
 
 /* Soft brand glow used behind hero areas */
 .brand-glow {
-  background:
-    radial-gradient(60rem 30rem at 10% -10%, rgba(99, 102, 241, 0.18), transparent 60%),
-    radial-gradient(50rem 28rem at 110% 10%, rgba(168, 85, 247, 0.14), transparent 60%);
+  background: #f4f6f9;
 }
 
 .brand-gradient {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  background: #0f2747;
 }
 
 @keyframes rise {

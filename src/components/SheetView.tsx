@@ -47,7 +47,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
           <div className="flex shrink-0 items-center gap-2">
             {notAssessed && <Tag tone="amber">Not assessed</Tag>}
             {notAssessed && !editable && onRequestEdit && (
-              <button type="button" onClick={onRequestEdit} className="rounded-full px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 print:hidden">
+              <button type="button" onClick={onRequestEdit} className="rounded-full px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-50 print:hidden">
                 Add
               </button>
             )}
@@ -101,7 +101,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
                     aria-checked={on}
                     onClick={() => update(tf.id, { choice: on ? null : o, assessed: !on })}
                     className={`rounded-xl border px-3.5 py-2 text-sm font-medium transition ${
-                      on ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      on ? "border-blue-600 bg-blue-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     {o}
@@ -137,7 +137,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
             <button
               type="button"
               onClick={() => setOpenNotes(new Set(openNotes).add(tf.id))}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-600 print:hidden"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600 print:hidden"
             >
               <Plus className="size-3.5" aria-hidden /> Add a note
             </button>
@@ -160,7 +160,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
           <ul className="mt-3 space-y-1.5">
             {f.evidence.map((q, i) => (
               <li key={i} className="flex gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 print:bg-transparent print:px-0">
-                <Quote className="mt-0.5 size-3.5 shrink-0 text-indigo-400" aria-hidden />
+                <Quote className="mt-0.5 size-3.5 shrink-0 text-blue-400" aria-hidden />
                 <span className="italic">{q}</span>
               </li>
             ))}
@@ -185,7 +185,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
       {template.sections.map((section) => (
         <section
           key={section.title}
-          className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm shadow-slate-200/50 md:px-6 print:break-inside-auto print:shadow-none"
+          className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,27,45,0.04)] md:px-6 print:break-inside-auto print:shadow-none"
         >
           <h2 className="border-b border-slate-100 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
             {section.title}
@@ -195,7 +195,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
       ))}
 
       {showSummary && (
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:break-inside-avoid print:shadow-none">
+        <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:break-inside-avoid print:shadow-none">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Summary</h2>
           {editable ? (
             <>

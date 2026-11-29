@@ -6,22 +6,22 @@ import type { ComponentProps, ReactNode } from "react";
 /* ---------- Buttons and inputs ---------- */
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50";
 
-export const primaryButton = `${buttonBase} w-full bg-accent px-5 py-3.5 text-base text-white shadow-lg shadow-indigo-600/20 hover:bg-accent-strong md:w-auto md:py-3`;
+export const primaryButton = `${buttonBase} w-full bg-accent px-4 py-3 text-sm text-white shadow-sm hover:bg-accent-strong md:w-auto md:py-2.5`;
 
 export const secondaryButton = `${buttonBase} border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50`;
 
 export const ghostButton = `${buttonBase} px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900`;
 
 export const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-base text-slate-900 shadow-sm placeholder:text-slate-400 transition focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100";
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 transition focus:border-accent focus:outline-none focus:ring-3 focus:ring-blue-100";
 
 /* ---------- Brand ---------- */
 
 export function LogoMark({ className = "size-8" }: { className?: string }) {
   return (
-    <span className={`brand-gradient inline-flex shrink-0 items-center justify-center rounded-xl shadow-md shadow-indigo-600/30 ${className}`}>
+    <span className={`brand-gradient inline-flex shrink-0 items-center justify-center rounded-lg ${className}`}>
       <svg viewBox="0 0 24 24" className="size-[55%]" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
         <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />
       </svg>
@@ -33,7 +33,7 @@ export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2.5" aria-label="Debrief home">
       <LogoMark />
-      <span className="text-lg font-bold tracking-tight text-ink">Debrief</span>
+      <span className="text-base font-semibold tracking-tight text-ink">Debrief</span>
     </Link>
   );
 }
@@ -59,8 +59,8 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-2 text-sm font-medium text-indigo-600">{eyebrow}</div>}
-        <h1 className="text-2xl font-bold tracking-tight text-ink md:text-3xl">{title}</h1>
+        {eyebrow && <div className="mb-2 text-sm font-medium text-blue-600">{eyebrow}</div>}
+        <h1 className="text-xl font-semibold tracking-tight text-ink md:text-2xl">{title}</h1>
         {description && <p className="mt-2 max-w-2xl text-slate-600">{description}</p>}
       </div>
       {actions && <div className="hidden shrink-0 gap-2 md:flex">{actions}</div>}
@@ -82,7 +82,7 @@ export function ActionBar({ children, desktop = true }: { children: ReactNode; d
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-200/50 md:p-6 ${className}`}>
+    <div className={`rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,27,45,0.04)] md:p-6 ${className}`}>
       {children}
     </div>
   );
@@ -97,7 +97,7 @@ const tones: Record<Tone, string> = {
   amber: "bg-amber-50 text-amber-800 ring-amber-200",
   red: "bg-rose-50 text-rose-700 ring-rose-200",
   green: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  indigo: "bg-blue-50 text-blue-700 ring-blue-200",
   slate: "bg-slate-100 text-slate-700 ring-slate-200",
 };
 
@@ -143,7 +143,7 @@ export function Stepper({ step }: { step: 1 | 2 | 3 }) {
           <li key={label} className="flex items-center gap-2">
             <span
               className={`flex size-6 items-center justify-center rounded-full text-xs font-semibold ${
-                done ? "bg-indigo-600 text-white" : current ? "bg-indigo-100 text-indigo-700 ring-2 ring-indigo-600" : "bg-slate-100 text-slate-500"
+                done ? "bg-blue-600 text-white" : current ? "bg-blue-100 text-blue-700 ring-2 ring-blue-600" : "bg-slate-100 text-slate-500"
               }`}
               aria-current={current ? "step" : undefined}
             >
@@ -163,8 +163,8 @@ export function Avatar({ label, size = "md" }: { label: string; size?: "md" | "l
   const letters = label.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "?";
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 font-semibold text-indigo-700 ${
-        size === "lg" ? "size-14 text-lg" : "size-10 text-sm"
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-700 ${
+        size === "lg" ? "size-12 text-base" : "size-9 text-xs"
       }`}
       aria-hidden
     >

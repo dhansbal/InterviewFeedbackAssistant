@@ -15,7 +15,7 @@ const TYPE_LABELS: Record<TemplateField["type"], string> = {
 };
 
 const TYPE_STYLES: Record<TemplateField["type"], string> = {
-  rating: "bg-indigo-50 text-indigo-700",
+  rating: "bg-blue-50 text-blue-700",
   text: "bg-slate-100 text-slate-700",
   yes_no: "bg-sky-50 text-sky-700",
   recommendation: "bg-emerald-50 text-emerald-700",
@@ -156,7 +156,7 @@ export function TemplateEditor({
               ))}
             </ul>
             <div className="border-t border-slate-100 px-5 py-3 md:px-6">
-              <button type="button" onClick={() => addField(si)} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline">
+              <button type="button" onClick={() => addField(si)} className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline">
                 <Plus className="size-4" aria-hidden /> Add field
               </button>
             </div>

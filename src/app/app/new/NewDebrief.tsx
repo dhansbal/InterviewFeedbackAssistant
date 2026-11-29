@@ -51,7 +51,7 @@ function Stepper({ step, onBack }: { step: Step; onBack: (s: Step) => void }) {
         const dot = (
           <span
             className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-              done ? "bg-indigo-600 text-white" : current ? "bg-indigo-100 text-indigo-700 ring-2 ring-indigo-600" : "bg-slate-100 text-slate-500"
+              done ? "bg-blue-600 text-white" : current ? "bg-blue-100 text-blue-700 ring-2 ring-blue-600" : "bg-slate-100 text-slate-500"
             }`}
           >
             {done ? <Check className="size-3.5" aria-hidden /> : n}
@@ -60,7 +60,7 @@ function Stepper({ step, onBack }: { step: Step; onBack: (s: Step) => void }) {
         return (
           <li key={label} className="flex items-center gap-1.5 sm:gap-2" aria-current={current ? "step" : undefined}>
             {done && step < 4 ? (
-              <button type="button" onClick={() => onBack(n)} className="flex items-center gap-1.5 rounded-lg hover:text-indigo-700">
+              <button type="button" onClick={() => onBack(n)} className="flex items-center gap-1.5 rounded-lg hover:text-blue-700">
                 {dot}
                 <span className="hidden text-slate-600 sm:inline">{label}</span>
               </button>
@@ -97,12 +97,12 @@ function Choice({
   return (
     <label
       className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition ${
-        checked ? "border-indigo-500 bg-indigo-50/60 ring-2 ring-indigo-100" : "border-slate-200 bg-white hover:border-slate-300"
+        checked ? "border-blue-500 bg-blue-50/60 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-slate-300"
       }`}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onSelect} />
       <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${checked ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"}`}
+        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${checked ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}
       >
         {icon}
       </span>
@@ -111,7 +111,7 @@ function Choice({
         {meta && <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">{meta}</span>}
       </span>
       <span
-        className={`size-5 shrink-0 rounded-full border-2 ${checked ? "border-indigo-600 bg-indigo-600 ring-2 ring-inset ring-white" : "border-slate-300"}`}
+        className={`size-5 shrink-0 rounded-full border-2 ${checked ? "border-blue-600 bg-blue-600 ring-2 ring-inset ring-white" : "border-slate-300"}`}
         aria-hidden
       />
     </label>
@@ -363,7 +363,7 @@ export function NewDebrief({
       <div className="space-y-6">
         <Stepper step={4} onBack={() => {}} />
         <Card className="flex flex-col items-center py-12 text-center">
-          <span className="brand-gradient flex size-14 items-center justify-center rounded-full text-white">
+          <span className="flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent">
             <LoaderCircle className="size-7 animate-spin" aria-hidden />
           </span>
           <h1 className="mt-5 text-xl font-semibold text-ink">Filling the evaluation for {candidate}</h1>
@@ -371,7 +371,7 @@ export function NewDebrief({
           <ol className="mt-6 w-full max-w-xs space-y-3 text-left" aria-live="polite">
             {labels.map((l, i) => (
               <li key={l} className={`flex items-center gap-3 text-sm ${i <= fillStep ? "text-ink" : "text-slate-400"}`}>
-                <span className={`flex size-6 items-center justify-center rounded-full ${i < fillStep ? "bg-emerald-500 text-white" : i === fillStep ? "bg-indigo-100 text-indigo-600" : "bg-slate-100"}`}>
+                <span className={`flex size-6 items-center justify-center rounded-full ${i < fillStep ? "bg-emerald-500 text-white" : i === fillStep ? "bg-blue-100 text-blue-600" : "bg-slate-100"}`}>
                   {i < fillStep ? <Check className="size-3.5" aria-hidden /> : i === fillStep ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : null}
                 </span>
                 {l}
@@ -393,13 +393,13 @@ export function NewDebrief({
   const context = step > 1 && (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {role && (
-        <button type="button" onClick={() => setStep(1)} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-slate-700 ring-1 ring-inset ring-slate-200 hover:ring-indigo-300">
-          <Briefcase className="size-3.5 shrink-0 text-indigo-600" aria-hidden /> <span className="truncate">{role.title}</span>
+        <button type="button" onClick={() => setStep(1)} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-slate-700 ring-1 ring-inset ring-slate-200 hover:ring-blue-300">
+          <Briefcase className="size-3.5 shrink-0 text-blue-600" aria-hidden /> <span className="truncate">{role.title}</span>
         </button>
       )}
       {step > 2 && sheet && (
-        <button type="button" onClick={() => setStep(2)} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-slate-700 ring-1 ring-inset ring-slate-200 hover:ring-indigo-300">
-          <FileText className="size-3.5 shrink-0 text-indigo-600" aria-hidden /> <span className="truncate">{sheet.name}</span>
+        <button type="button" onClick={() => setStep(2)} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-slate-700 ring-1 ring-inset ring-slate-200 hover:ring-blue-300">
+          <FileText className="size-3.5 shrink-0 text-blue-600" aria-hidden /> <span className="truncate">{sheet.name}</span>
         </button>
       )}
     </div>
@@ -448,7 +448,7 @@ export function NewDebrief({
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-semibold text-ink">Job description</h2>
               {role.jd_text.trim() && (
-                <button type="button" onClick={() => setReplaceJd(!replaceJd)} className="text-sm font-medium text-indigo-600 hover:underline">
+                <button type="button" onClick={() => setReplaceJd(!replaceJd)} className="text-sm font-medium text-blue-600 hover:underline">
                   {replaceJd ? "Keep the current one" : "Replace"}
                 </button>
               )}
@@ -463,7 +463,7 @@ export function NewDebrief({
                 <p className={`whitespace-pre-wrap text-sm leading-relaxed text-slate-600 ${jdOpen ? "" : "max-h-32 overflow-hidden"}`}>{role.jd_text}</p>
                 {!jdOpen && role.jd_text.length > 300 && (
                   <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-white pt-10">
-                    <button type="button" onClick={() => setJdOpen(true)} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-sm font-medium text-indigo-600 ring-1 ring-inset ring-slate-200">
+                    <button type="button" onClick={() => setJdOpen(true)} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-sm font-medium text-blue-600 ring-1 ring-inset ring-slate-200">
                       Show all <ChevronDown className="size-4" aria-hidden />
                     </button>
                   </div>
@@ -529,7 +529,7 @@ export function NewDebrief({
           <Card className="bg-slate-50/70">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="font-semibold text-ink">{sheet.name}</h2>
-              <Link href={`/app/templates/${sheet.id}?next=${encodeURIComponent(backToSheet)}`} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
+              <Link href={`/app/templates/${sheet.id}?next=${encodeURIComponent(backToSheet)}`} className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline">
                 <Pencil className="size-3.5" aria-hidden /> Edit
               </Link>
             </div>
@@ -581,7 +581,7 @@ export function NewDebrief({
           notesBox("Your notes")
         ) : voice === "transcribing" ? (
           <div className="flex flex-col items-center py-10 text-center">
-            <LoaderCircle className="size-8 animate-spin text-indigo-600" aria-hidden />
+            <LoaderCircle className="size-8 animate-spin text-blue-600" aria-hidden />
             <p className="mt-3 font-medium text-ink">Turning your voice note into text</p>
             <p className="text-sm text-slate-500">A few seconds. You&apos;ll check it next.</p>
           </div>
@@ -589,7 +589,7 @@ export function NewDebrief({
           <div>
             {notesBox("Check your notes", "Fix anything we misheard. The evaluation sheet is filled from exactly this text.")}
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-              <button type="button" onClick={() => { setVoice("record"); setNotes(""); }} className="inline-flex items-center gap-1.5 font-medium text-indigo-600 hover:underline">
+              <button type="button" onClick={() => { setVoice("record"); setNotes(""); }} className="inline-flex items-center gap-1.5 font-medium text-blue-600 hover:underline">
                 <RotateCcw className="size-4" aria-hidden /> Record again
               </button>
               {audio && <span className="text-slate-400">From a {clock(audio.seconds)} voice note. Audio is not stored.</span>}
@@ -607,7 +607,7 @@ export function NewDebrief({
               beforeStart={() => (candidate.trim() ? null : "Add the candidate's name first.")}
             />
             {audio && (
-              <button type="button" onClick={() => transcribe(audio.blob, audio.seconds)} className="mx-auto flex items-center gap-1.5 rounded-xl bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
+              <button type="button" onClick={() => transcribe(audio.blob, audio.seconds)} className="mx-auto flex items-center gap-1.5 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
                 <RotateCcw className="size-4" aria-hidden /> Retry with the same recording
               </button>
             )}
@@ -658,7 +658,7 @@ export function NewDebrief({
     <div className="space-y-5">
       <Stepper step={step} onBack={setStep} />
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink md:text-3xl">{heading[0]}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-ink md:text-2xl">{heading[0]}</h1>
         <p className="mt-1 text-slate-600">{heading[1]}</p>
       </div>
       {context}

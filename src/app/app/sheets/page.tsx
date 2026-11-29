@@ -30,7 +30,7 @@ export default async function SheetsPage() {
   return (
     <Page width="medium">
       <PageHeader title="Evaluation sheets" description="The forms Debrief fills in. Upload your company's own, or edit a ready-made one." actions={<AddSheet />} />
-      <ul className="mt-6 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+      <ul className="mt-6 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
         {(sheets ?? []).map((s) => {
           const parsed = TemplateStructure.safeParse(s.structure);
           const fields = parsed.success ? parsed.data.sections.reduce((n, sec) => n + sec.fields.length, 0) : 0;
@@ -46,8 +46,8 @@ export default async function SheetsPage() {
                     {fields} fields · {SOURCE[s.source] ?? "Saved"}
                   </span>
                 </span>
-                <span className="text-sm font-medium text-indigo-600">Edit</span>
-                <LinkIcon className="size-4 text-indigo-500" icon={<ChevronRight className="size-4 text-slate-300" aria-hidden />} />
+                <span className="text-sm font-medium text-blue-600">Edit</span>
+                <LinkIcon className="size-4 text-blue-500" icon={<ChevronRight className="size-4 text-slate-300" aria-hidden />} />
               </Link>
             </li>
           );

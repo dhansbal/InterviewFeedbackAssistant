@@ -29,14 +29,14 @@ function SelectedFile({ file, onRemove }: { file: File; onRemove: () => void }) 
   const pct = Math.min(100, Math.round((file.size / MAX_UPLOAD_BYTES) * 100));
   return (
     <div
-      className={`mt-2 rounded-xl border px-4 py-3 ${problem ? "border-rose-200 bg-rose-50/60" : "border-indigo-200 bg-indigo-50/50"}`}
+      className={`mt-2 rounded-xl border px-4 py-3 ${problem ? "border-rose-200 bg-rose-50/60" : "border-blue-200 bg-blue-50/50"}`}
     >
       <div className="flex items-center gap-3">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
           <img src={thumb} alt="" className="size-12 shrink-0 rounded-lg object-cover ring-1 ring-slate-200" />
         ) : (
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-white text-indigo-600 ring-1 ring-slate-200">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-white text-blue-600 ring-1 ring-slate-200">
             <FileText className="size-5" aria-hidden />
           </span>
         )}
@@ -63,7 +63,7 @@ function SelectedFile({ file, onRemove }: { file: File; onRemove: () => void }) 
         </button>
       </div>
       <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white" aria-hidden>
-        <div className={`h-full rounded-full ${problem ? "bg-rose-500" : "bg-indigo-500"}`} style={{ width: `${Math.max(pct, 2)}%` }} />
+        <div className={`h-full rounded-full ${problem ? "bg-rose-500" : "bg-blue-500"}`} style={{ width: `${Math.max(pct, 2)}%` }} />
       </div>
       {problem && (
         <p role="alert" className="mt-2 text-xs font-medium text-rose-700">
@@ -104,7 +104,7 @@ export function FileOrText({
         <button
           type="button"
           onClick={() => setPaste(!paste)}
-          className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline"
         >
           {paste ? <FileUp className="size-3.5" aria-hidden /> : <Keyboard className="size-3.5" aria-hidden />}
           {paste ? "Upload a file" : "Paste text"}
@@ -137,14 +137,14 @@ export function FileOrText({
             if (f) setFile(f);
           }}
           className={`mt-2 flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed px-4 py-7 text-center transition ${
-            over ? "border-indigo-400 bg-indigo-50" : "border-slate-200 bg-slate-50/60 hover:border-indigo-300 hover:bg-indigo-50/40"
+            over ? "border-blue-400 bg-blue-50" : "border-slate-200 bg-slate-50/60 hover:border-blue-300 hover:bg-blue-50/40"
           }`}
         >
-          <span className="flex size-10 items-center justify-center rounded-full bg-white text-indigo-600 shadow-sm">
+          <span className="flex size-10 items-center justify-center rounded-full bg-white text-blue-600 shadow-sm">
             <FileUp className="size-5" aria-hidden />
           </span>
           <span className="mt-3 text-sm font-medium text-ink">
-            <span className="text-indigo-600">Choose a file</span>
+            <span className="text-blue-600">Choose a file</span>
             <span className="hidden md:inline"> or drag it here</span>
           </span>
           <span className="mt-1 text-xs text-slate-500">{hint}</span>

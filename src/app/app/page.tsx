@@ -31,7 +31,7 @@ export default async function EvaluationsPage() {
       <PageHeader title="Recent evaluations" description="Every sheet you've filled, newest first." />
 
       {!evaluations?.length ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
+        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
           <p className="font-semibold text-ink">No evaluations yet</p>
           <p className="mt-1 text-sm text-slate-500">Right after your next interview, start a debrief. It takes about two minutes.</p>
           <div className="mt-5 hidden justify-center md:flex">
@@ -39,7 +39,7 @@ export default async function EvaluationsPage() {
           </div>
         </div>
       ) : (
-        <ul className="mt-6 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <ul className="mt-6 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
           {evaluations.map((e) => {
             const role = Array.isArray(e.roles) ? e.roles[0] : e.roles;
             return (
@@ -53,7 +53,7 @@ export default async function EvaluationsPage() {
                     </span>
                   </span>
                   {e.recommendation && <Tag tone={recommendationTone(e.recommendation)}>{e.recommendation}</Tag>}
-                  <LinkIcon className="size-4 text-indigo-500" icon={<ChevronRight className="size-4 text-slate-300" aria-hidden />} />
+                  <LinkIcon className="size-4 text-blue-500" icon={<ChevronRight className="size-4 text-slate-300" aria-hidden />} />
                 </Link>
               </li>
             );

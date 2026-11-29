@@ -96,7 +96,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
   const shareBlock = (
     <div>
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Link2 className="size-4 text-indigo-600" aria-hidden /> Share with the recruiter
+        <Link2 className="size-4 text-blue-600" aria-hidden /> Share with the recruiter
       </p>
       {shareUrl ? (
         <>
@@ -180,9 +180,9 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
           <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} />
         )}
 
-        <details className="group rounded-2xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">
+        <details className="group rounded-xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">
           <summary className="flex cursor-pointer items-center gap-2 p-5 font-semibold text-ink">
-            <Mic className="size-4 text-indigo-600" aria-hidden /> Your notes
+            <Mic className="size-4 text-blue-600" aria-hidden /> Your notes
           </summary>
           <p className="whitespace-pre-wrap px-5 pb-5 text-sm leading-relaxed text-slate-600">{transcript}</p>
         </details>
@@ -190,7 +190,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
         {roleId && (
           <Link
             href={`/app/new?role=${roleId}`}
-            className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 print:hidden lg:hidden"
+            className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-blue-200 bg-blue-50/40 p-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 print:hidden lg:hidden"
           >
             <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> Record the next candidate
           </Link>
@@ -210,14 +210,14 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
         </Card>
         <Card>
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Mic className="size-4 text-indigo-600" aria-hidden /> Your notes
+            <Mic className="size-4 text-blue-600" aria-hidden /> Your notes
           </p>
           <p className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{transcript}</p>
         </Card>
         {roleId && (
           <Link
             href={`/app/new?role=${roleId}`}
-            className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50"
+            className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-blue-200 bg-blue-50/40 p-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
           >
             <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> Record the next candidate
           </Link>

@@ -98,7 +98,7 @@ function ProgressBar() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] print:hidden" aria-hidden>
       <div
-        className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 shadow-[0_0_8px_rgba(124,58,237,0.6)]"
+        className="h-full bg-accent"
         style={{
           width: state === "idle" ? "0%" : state === "loading" ? "80%" : "100%",
           opacity: state === "done" ? 0 : state === "idle" ? 0 : 1,

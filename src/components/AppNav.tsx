@@ -22,7 +22,7 @@ export function AppNav({ className = "" }: { className?: string }) {
             href={l.href}
             aria-current={on ? "page" : undefined}
             className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${
-              on ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100 hover:text-ink"
+              on ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-ink"
             }`}
           >
             {l.label}

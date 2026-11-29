@@ -3,7 +3,7 @@
 import { LoaderCircle, ShieldCheck } from "lucide-react";
 import { useActionState } from "react";
 import { signIn, type AuthState } from "@/app/login/actions";
-import { ErrorNote, Logo, inputClass, primaryButton } from "./ui";
+import { ErrorNote, LogoMark, inputClass, primaryButton } from "./ui";
 
 const STEPS = [
   ["Pick the role", "Its job description and evaluation sheet load with it."],
@@ -17,39 +17,42 @@ export function Welcome() {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, { error: null });
 
   return (
-    <div className="brand-glow flex min-h-dvh flex-col">
-      <header className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
-        <Logo />
-      </header>
-
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-6 px-4 pb-5 sm:px-6 lg:grid-cols-[1fr_400px] lg:gap-16 lg:px-8">
-        <section>
-          <p className="text-sm font-semibold text-indigo-600">For interview panelists</p>
-          <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl">
+    <div className="grid min-h-dvh lg:grid-cols-[1.15fr_1fr]">
+      <section className="bg-navy px-5 pb-6 pt-5 text-white sm:px-8 lg:flex lg:flex-col lg:justify-between lg:px-14 lg:py-10">
+        <div className="flex items-center gap-2.5">
+          <LogoMark className="size-8 bg-white/10 ring-1 ring-white/20" />
+          <span className="text-base font-semibold tracking-tight">Debrief</span>
+        </div>
+        <div className="mt-6 max-w-xl lg:mt-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-200">Structured interview feedback</p>
+          <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
             Interview feedback, written in two minutes.
           </h1>
-          <p className="mt-3 max-w-xl text-slate-600 lg:text-lg">
+          <p className="mt-3 text-[15px] leading-relaxed text-slate-300">
             Talk after the interview. Debrief fills your company&apos;s own evaluation sheet and flags what you didn&apos;t cover.
           </p>
-          <ol className="mt-6 hidden max-w-xl gap-x-6 gap-y-4 sm:grid sm:grid-cols-2">
+          <ol className="mt-8 hidden gap-5 sm:grid sm:grid-cols-2">
             {STEPS.map(([title, body], i) => (
-              <li key={title} className="flex gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">{i + 1}</span>
-                <span>
-                  <span className="block font-semibold text-ink">{title}</span>
-                  <span className="block text-sm text-slate-600">{body}</span>
-                </span>
+              <li key={title} className="border-t border-white/15 pt-3">
+                <span className="font-mono text-xs text-blue-200">0{i + 1}</span>
+                <span className="mt-1 block text-sm font-semibold">{title}</span>
+                <span className="mt-0.5 block text-sm text-slate-400">{body}</span>
               </li>
             ))}
           </ol>
-        </section>
+        </div>
+        <p className="mt-10 hidden items-center gap-2 text-xs text-slate-400 lg:flex">
+          <ShieldCheck className="size-4 shrink-0 text-emerald-400" aria-hidden /> The candidate is never recorded. Audio is deleted after transcription.
+        </p>
+      </section>
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-indigo-900/5 md:p-8">
-          <h2 className="text-xl font-bold text-ink">Sign in</h2>
-          <p className="mt-1 text-sm text-slate-500">Invite-only while we test.</p>
-          <form action={action} className="mt-5 space-y-4" data-nav="true">
+      <main className="flex flex-col justify-start bg-white px-5 py-6 lg:justify-center sm:px-8 lg:px-16">
+        <div className="mx-auto w-full max-w-sm">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Sign in</h2>
+          <p className="mt-1 text-sm text-slate-500">Access is by invitation while we test.</p>
+          <form action={action} className="mt-6 space-y-4" data-nav="true">
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">Email</span>
+              <span className="text-sm font-medium text-slate-700">Work email</span>
               <input name="email" type="email" autoComplete="email" required className={`${inputClass} mt-1.5`} />
             </label>
             <label className="block">
@@ -62,19 +65,14 @@ export function Welcome() {
               {pending ? "Signing in…" : "Sign in"}
             </button>
           </form>
-          <p className="mt-5 flex items-center gap-2 text-xs text-slate-500">
-            <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden /> The candidate is never recorded. Audio is deleted after transcription.
-          </p>
-        </section>
-
-        <ol className="grid grid-cols-2 gap-3 sm:hidden">
-          {STEPS.map(([title], i) => (
-            <li key={title} className="flex items-center gap-2 text-sm text-slate-700">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">{i + 1}</span>
-              {title}
-            </li>
-          ))}
-        </ol>
+          <ol className="mt-6 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-slate-100 pt-4 sm:hidden">
+            {STEPS.map(([title], i) => (
+              <li key={title} className="flex items-center gap-2 text-sm text-slate-600">
+                <span className="font-mono text-xs text-accent">0{i + 1}</span> {title}
+              </li>
+            ))}
+          </ol>
+        </div>
       </main>
     </div>
   );

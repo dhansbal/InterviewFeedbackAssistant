@@ -14,7 +14,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function CardBone({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 ${className}`}>{children}</div>;
 }
 
 function Header({ back = true }: { back?: boolean }) {
