@@ -1,10 +1,11 @@
-import { Briefcase, FileText, MapPin, Mic, Plus, Users } from "lucide-react";
+import { Briefcase, ListChecks, MapPin, Mic, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
 import { ActionBar, Page, PageHeader, primaryButton } from "@/components/ui";
 import { jdMeta, jdSummary } from "@/lib/jd";
 import { ensureLibrary } from "@/lib/library-seed";
 import { getUser } from "@/lib/supabase/server";
+import { TemplateStructure } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function RolesPage() {
   await ensureLibrary(supabase);
   const { data } = await supabase
     .from("roles")
-    .select("id, title, jd_text, templates(name), evaluations(count)")
+    .select("id, title, jd_text, templates(structure, source), evaluations(count)")
     .order("title", { ascending: true });
 
   const roles = (data ?? []).map((r) => {
@@ -30,7 +31,7 @@ export default async function RolesPage() {
       id: r.id as string,
       title: r.title as string,
       jd: r.jd_text as string,
-      sheet: (tpl?.name as string | undefined) ?? null,
+      skills: tpl?.source === "skills" ? (TemplateStructure.safeParse(tpl.structure).data?.sections.flatMap((x) => x.fields.map((f) => f.label)) ?? []) : [],
       count: (r.evaluations as unknown as { count: number }[])?.[0]?.count ?? 0,
       meta: jdMeta(r.title, r.jd_text),
     };
@@ -41,7 +42,7 @@ export default async function RolesPage() {
     <Page width="wide">
       <PageHeader
         title="Roles"
-        description={`${roles.length} open roles. Each keeps its job description, evaluation sheet and candidates.`}
+        description={`${roles.length} open roles. Each holds its job description and the skills to rate.`}
         actions={<AddRole />}
       />
 
@@ -71,9 +72,9 @@ export default async function RolesPage() {
               </span>
             </Link>
             <div className="flex min-w-0 items-center gap-3 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
-              <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
-                <FileText className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{r.sheet ?? "No evaluation sheet"}</span>
+              <span className="inline-flex min-w-0 flex-1 items-center gap-1.5" title={r.skills.join(", ")}>
+                <ListChecks className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{r.skills.length ? `${r.skills.length} skills: ${r.skills.join(", ")}` : "No skills yet"}</span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1" title="Candidates evaluated">
                 <Users className="size-3.5" aria-hidden /> {r.count}

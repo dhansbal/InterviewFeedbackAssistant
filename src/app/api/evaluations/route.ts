@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fillSheet, transcribe } from "@/lib/ai";
 import { fail, handleError } from "@/lib/http";
-import { composeSheet } from "@/lib/library";
+import { TECHNICAL_TEMPLATE, composeSheet } from "@/lib/library";
 import { getUser } from "@/lib/supabase/server";
 import { MAX_UPLOAD_BYTES, TemplateStructure } from "@/lib/types";
 
@@ -22,34 +22,27 @@ export async function POST(request: Request) {
 
     const { data: role } = await supabase
       .from("roles")
-      .select("id, jd_text, template_id, templates(structure)")
+      .select("id, jd_text, template_id")
       .eq("id", roleId)
       .maybeSingle();
     if (!role) return fail("Role not found.", 404);
 
-    // The template picked for this debrief (or the role's own), plus the
-    // skill set that fills its "Skills and rating" section.
+    // The template picked for this round, plus the role's skills, which fill
+    // the template's "Skills and rating" section.
     const pickedId = String(form.get("template_id") ?? "");
-    const skillsId = String(form.get("skills_id") ?? "");
     const round = String(form.get("round") ?? "").trim().slice(0, 30) || null;
-    let tplStructure: unknown;
-    if (pickedId) {
-      const { data: picked } = await supabase.from("templates").select("structure").eq("id", pickedId).maybeSingle();
-      if (!picked) return fail("That evaluation template was not found. Pick another one.", 404);
-      tplStructure = picked.structure;
-    } else {
-      const tplRow = Array.isArray(role.templates) ? role.templates[0] : role.templates;
-      tplStructure = tplRow?.structure;
-    }
-    const base = TemplateStructure.safeParse(tplStructure);
+    const { data: picked } = pickedId
+      ? await supabase.from("templates").select("structure").eq("id", pickedId).maybeSingle()
+      : await supabase.from("templates").select("structure").eq("name", TECHNICAL_TEMPLATE.name).limit(1).maybeSingle();
+    const base = TemplateStructure.safeParse(picked?.structure);
     if (!base.success) return fail("Pick an evaluation template first.");
 
+    const skillsId = String(form.get("skills_id") ?? "") || role.template_id;
     let skills = null;
     if (skillsId) {
-      const { data: picked } = await supabase.from("templates").select("structure").eq("id", skillsId).maybeSingle();
-      const parsed = TemplateStructure.safeParse(picked?.structure);
-      if (!parsed.success) return fail("Those skills were not found. Pick another skill set.", 404);
-      skills = parsed.data;
+      const { data: row } = await supabase.from("templates").select("structure, source").eq("id", skillsId).maybeSingle();
+      const parsed = TemplateStructure.safeParse(row?.structure);
+      if (row?.source === "skills" && parsed.success) skills = parsed.data;
     }
     const template = { data: composeSheet(base.data, skills, round) };
     if (!template.data.sections.length) return fail("This evaluation sheet has nothing to fill. Pick skills or another template.");
@@ -87,11 +80,6 @@ export async function POST(request: Request) {
       .select("id")
       .single();
     if (error || !evaluation) throw error ?? new Error("evaluation insert failed");
-
-    // Remember the sheet so it's picked by default for this role next time.
-    if (pickedId && pickedId !== role.template_id) {
-      await supabase.from("roles").update({ template_id: pickedId }).eq("id", role.id);
-    }
 
     return NextResponse.json({ id: evaluation.id });
   } catch (error) {

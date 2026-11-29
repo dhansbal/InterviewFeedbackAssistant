@@ -409,3 +409,12 @@ export function matchSkillSet<T extends { name: string }>(roleTitle: string, set
   const base = (n: string) => n.toLowerCase().replace(/\s+skills$/, "").trim();
   return sets.find((s) => base(s.name) === t) ?? sets.find((s) => t.includes(base(s.name))) ?? sets.find((s) => base(s.name).includes(t));
 }
+
+/** The interview round an evaluation sheet was for, from its name. */
+export function roundOf(sheetName: string): string {
+  const n = sheetName.toLowerCase();
+  const round = sheetName.match(/round\s*(\d)/i)?.[1];
+  if (n.includes("management")) return "Management round";
+  if (n.includes("technical") || n.includes("engineering")) return round ? `Tech · Round ${round}` : "Tech round";
+  return round ? `Round ${round}` : "Interview";
+}

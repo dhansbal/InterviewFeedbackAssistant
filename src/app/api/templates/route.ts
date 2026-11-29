@@ -7,8 +7,8 @@ import { readInput } from "@/lib/uploads";
 
 export const maxDuration = 120;
 
-// Adds an evaluation template read from an upload, or a skill set: suggested
-// from a role's job description, or typed one skill per line.
+// Adds an evaluation template read from an upload, or a role's skills:
+// suggested from its job description, or typed one skill per line.
 export async function POST(request: Request) {
   const { supabase, user } = await getUser();
   if (!user) return fail("Please sign in again.", 401);
@@ -64,6 +64,12 @@ export async function POST(request: Request) {
       .select("id, name, structure")
       .single();
     if (error || !tpl) throw error ?? new Error("template insert failed");
+
+    // Skills belong to a role: link them when the request names one.
+    const linkRole = String(form.get("role_id") ?? "");
+    if (source === "skills" && linkRole) {
+      await supabase.from("roles").update({ template_id: tpl.id }).eq("id", linkRole);
+    }
     return NextResponse.json({ template: tpl });
   } catch (error) {
     return handleError(error);
