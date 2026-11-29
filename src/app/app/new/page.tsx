@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function NewDebriefPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string; template?: string }>;
+  searchParams: Promise<{ role?: string; template?: string; add?: string }>;
 }) {
-  const { role, template } = await searchParams;
+  const { role, template, add } = await searchParams;
   const { supabase } = await getUser();
   await ensureLibrary(supabase);
 
@@ -27,12 +27,13 @@ export default async function NewDebriefPage({
 
   return (
     <Page width="medium">
-      <BackLink href="/app">Home</BackLink>
+      <BackLink href="/app">Evaluations</BackLink>
       <NewDebrief
         initialRoles={(roles ?? []) as RoleOption[]}
         initialSheets={sheets}
         startRole={role ?? null}
         startSheet={template ?? null}
+        addRole={add === "role"}
       />
     </Page>
   );

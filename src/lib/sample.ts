@@ -1,6 +1,6 @@
 import type { EvaluationResult, TemplateStructure } from "./types";
 
-// Illustrative sample shown on the landing page before sign-up.
+// Sample sheet and result used by scripts/check-logic.ts.
 export const sampleNote =
   "Okay, R.K. for the backend role. Problem solving was good, she compared two cache options and picked the write-through one for a clear reason. Communication was really strong, she explained it clearly to the PM persona I played. We ran out of time so I didn't get to system design. Ownership, she said she ran the on-call rotation at her last job. I'd lean hire.";
 

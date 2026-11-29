@@ -80,7 +80,7 @@ export function TemplateEditor({
 
   const saveButton = (
     <button className={`${primaryButton} lg:!w-full`} onClick={save} disabled={busy || fields.length === 0}>
-      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : "Looks right, save sheet"}
+      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : "Looks right, save evaluation sheet"}
     </button>
   );
 
@@ -168,7 +168,7 @@ export function TemplateEditor({
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <Card>
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Sheet name</span>
+            <span className="text-sm font-medium text-slate-700">Evaluation sheet name</span>
             <input className={`${inputClass} mt-2`} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <div className="mt-5">

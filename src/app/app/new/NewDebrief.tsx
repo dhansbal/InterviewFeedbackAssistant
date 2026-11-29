@@ -28,7 +28,7 @@ export type RoleOption = { id: string; title: string; jd_text: string; template_
 export type SheetOption = { id: string; name: string; structure: TemplateStructure };
 
 type Step = 1 | 2 | 3 | 4;
-const STEPS = ["Role", "Sheet", "Notes", "Evaluation"];
+const STEPS = ["Role", "Evaluation sheet", "Notes", "Evaluation"];
 const MIN_WORDS = 12;
 const NEW = "new";
 
@@ -169,11 +169,13 @@ export function NewDebrief({
   initialSheets,
   startRole,
   startSheet,
+  addRole = false,
 }: {
   initialRoles: RoleOption[];
   initialSheets: SheetOption[];
   startRole: string | null;
   startSheet: string | null;
+  addRole?: boolean;
 }) {
   const router = useRouter();
   const [roles, setRoles] = useState(initialRoles);
@@ -184,7 +186,7 @@ export function NewDebrief({
   const [step, setStep] = useState<Step>(preRole ? (preSheet ? 3 : 2) : 1);
 
   // Step 1: role and job description
-  const [roleId, setRoleId] = useState<string>(preRole?.id ?? initialRoles[0]?.id ?? NEW);
+  const [roleId, setRoleId] = useState<string>(addRole ? NEW : preRole?.id ?? initialRoles[0]?.id ?? NEW);
   const [title, setTitle] = useState("");
   const [jdFile, setJdFile] = useState<File | null>(null);
   const [jdText, setJdText] = useState("");
@@ -328,9 +330,9 @@ export function NewDebrief({
 
   async function fill() {
     setError(null);
-    if (!candidate.trim()) return setError("Add the candidate's name or initials.");
+    if (!candidate.trim()) return setError("Add the candidate's name.");
     if (words(notes) < MIN_WORDS) return setError("Your notes are too short to fill the sheet. Add a line for each criterion you assessed.");
-    if (!role || !sheet) return setError("Pick a role and a sheet first.");
+    if (!role || !sheet) return setError("Pick a role and an evaluation sheet first.");
 
     setStep(4);
     setFillStep(0);
@@ -356,7 +358,7 @@ export function NewDebrief({
 
   /* ---------- Step 4: filling ---------- */
   if (step === 4) {
-    const labels = ["Filling your sheet from the notes", "Checking every quote against your notes"];
+    const labels = ["Filling the evaluation sheet from your notes", "Checking every quote against your notes"];
     return (
       <div className="space-y-6">
         <Stepper step={4} onBack={() => {}} />
@@ -384,8 +386,8 @@ export function NewDebrief({
   /* ---------- Shared header ---------- */
   const heading = {
     1: ["Which role is this for?", "Pick a role and its job description loads with it."],
-    2: ["Which evaluation sheet?", "Use a saved sheet, or add your company's own."],
-    3: ["Your interview notes", "Record a voice note or type. You'll check the text before the sheet is filled."],
+    2: ["Which evaluation sheet?", "Use a saved evaluation sheet, or add your company's own."],
+    3: ["Your interview notes", "Record a voice note or type. You'll check the text before anything is filled."],
   }[step];
 
   const context = step > 1 && (
@@ -406,8 +408,7 @@ export function NewDebrief({
   /* ---------- Step 1: role ---------- */
   const roleStep = (
     <>
-      <Card>
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Role">
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Role">
           {roles.map((r) => (
             <Choice
               key={r.id}
@@ -431,8 +432,7 @@ export function NewDebrief({
             title="Add a new role"
             meta="Title and job description"
           />
-        </div>
-      </Card>
+      </div>
 
       {roleId === NEW ? (
         <Card className="space-y-5">
@@ -479,8 +479,7 @@ export function NewDebrief({
   /* ---------- Step 2: sheet ---------- */
   const sheetStep = (
     <>
-      <Card>
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Evaluation sheet">
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Evaluation sheet">
           {sheets.map((s) => {
             const count = s.structure.sections.reduce((n, sec) => n + sec.fields.length, 0);
             return (
@@ -500,9 +499,8 @@ export function NewDebrief({
               />
             );
           })}
-          <Choice name="sheet" checked={sheetId === NEW} onSelect={() => setSheetId(NEW)} icon={<Plus className="size-4" aria-hidden />} title="Add a new sheet" meta="Upload yours, or get one from the JD" />
-        </div>
-      </Card>
+          <Choice name="sheet" checked={sheetId === NEW} onSelect={() => setSheetId(NEW)} icon={<Plus className="size-4" aria-hidden />} title="Add evaluation sheet" meta="Upload yours, or get one from the JD" />
+      </div>
 
       {sheetId === NEW ? (
         <Card className="space-y-4">
@@ -510,8 +508,8 @@ export function NewDebrief({
             value={sheetMode}
             onChange={setSheetMode}
             options={[
-              { value: "upload", label: "Upload my sheet", icon: <Upload className="size-4" aria-hidden /> },
-              { value: "suggest", label: "Suggest from JD", icon: <Sparkles className="size-4" aria-hidden /> },
+              { value: "upload", label: "Upload", icon: <Upload className="size-4" aria-hidden /> },
+              { value: "suggest", label: "From the JD", icon: <Sparkles className="size-4" aria-hidden /> },
             ]}
           />
           {sheetMode === "upload" ? (
@@ -523,7 +521,7 @@ export function NewDebrief({
           )}
           <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={addSheet} disabled={busy}>
             {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-            {busy ? (sheetMode === "upload" ? "Reading your sheet… about 20 s" : "Suggesting criteria… about 20 s") : "Add this sheet"}
+            {busy ? (sheetMode === "upload" ? "Reading your evaluation sheet… about 20 s" : "Suggesting criteria… about 20 s") : "Add evaluation sheet"}
           </button>
         </Card>
       ) : (
@@ -532,7 +530,7 @@ export function NewDebrief({
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="font-semibold text-ink">{sheet.name}</h2>
               <Link href={`/app/templates/${sheet.id}?next=${encodeURIComponent(backToSheet)}`} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
-                <Pencil className="size-3.5" aria-hidden /> Edit sheet
+                <Pencil className="size-3.5" aria-hidden /> Edit
               </Link>
             </div>
             <SheetPreview sheet={sheet.structure} />
@@ -563,8 +561,8 @@ export function NewDebrief({
     <>
       <Card className="space-y-5">
         <label className="block">
-          <span className="text-sm font-medium text-slate-700">Candidate</span>
-          <input className={`${inputClass} mt-1.5`} value={candidate} onChange={(e) => setCandidate(e.target.value)} placeholder="Name or initials, e.g. R.K." maxLength={40} autoComplete="off" />
+          <span className="text-sm font-medium text-slate-700">Candidate name</span>
+          <input className={`${inputClass} mt-1.5`} value={candidate} onChange={(e) => setCandidate(e.target.value)} placeholder="e.g. Priya Raman" maxLength={40} autoComplete="off" />
         </label>
 
         <Segmented
@@ -589,7 +587,7 @@ export function NewDebrief({
           </div>
         ) : voice === "review" ? (
           <div>
-            {notesBox("Check your notes", "Fix anything we misheard. The sheet is filled from exactly this text.")}
+            {notesBox("Check your notes", "Fix anything we misheard. The evaluation sheet is filled from exactly this text.")}
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
               <button type="button" onClick={() => { setVoice("record"); setNotes(""); }} className="inline-flex items-center gap-1.5 font-medium text-indigo-600 hover:underline">
                 <RotateCcw className="size-4" aria-hidden /> Record again
@@ -606,7 +604,7 @@ export function NewDebrief({
                 setNotesMode("type");
                 setError(msg);
               }}
-              beforeStart={() => (candidate.trim() ? null : "Add the candidate's name or initials first.")}
+              beforeStart={() => (candidate.trim() ? null : "Add the candidate's name first.")}
             />
             {audio && (
               <button type="button" onClick={() => transcribe(audio.blob, audio.seconds)} className="mx-auto flex items-center gap-1.5 rounded-xl bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">
@@ -643,7 +641,7 @@ export function NewDebrief({
     );
   } else if (step === 2) {
     action = (
-      <button className={primaryButton} onClick={() => (sheet ? setStep(3) : setError("Pick a sheet, or add yours first."))} disabled={busy || !sheet}>
+      <button className={primaryButton} onClick={() => (sheet ? setStep(3) : setError("Pick an evaluation sheet, or add yours first."))} disabled={busy || !sheet}>
         Continue
       </button>
     );

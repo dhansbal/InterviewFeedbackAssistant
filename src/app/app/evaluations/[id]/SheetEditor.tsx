@@ -168,7 +168,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
             ))}
           </div>
           <p className="hidden text-right text-xs text-slate-500 sm:block">
-            {editing ? "Change any rating, answer or the summary. It saves as you go." : "This is how the sheet looks when you share or export it."}
+            {editing ? "Change any rating, answer or the summary. It saves as you go." : "This is how the evaluation sheet looks when shared or exported."}
           </p>
         </div>
 
@@ -177,7 +177,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
         {editing ? (
           <SheetView template={template} result={result} onChange={setResult} />
         ) : (
-          <SheetView template={template} result={result} />
+          <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} />
         )}
 
         <details className="group rounded-2xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">

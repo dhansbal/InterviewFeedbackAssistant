@@ -178,7 +178,7 @@ export function VoiceNote({
         <span className="text-base font-normal text-slate-400"> / {clock(MAX_SECONDS)}</span>
       </p>
       <p className="mt-1 max-w-sm text-center text-sm text-slate-500">
-        {recording ? "Tap to stop. You'll check the text before the sheet is filled." : "Tap to record. Talk through each criterion with examples."}
+        {recording ? "Tap to stop. You'll check the text next." : "Tap to record. Talk through each criterion with examples."}
       </p>
     </div>
   );

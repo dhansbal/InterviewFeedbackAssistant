@@ -1,33 +1,32 @@
-import { LogOut } from "lucide-react";
+import { LogOut, Mic } from "lucide-react";
+import Link from "next/link";
+import { AppNav } from "@/components/AppNav";
 import { SubmitButton } from "@/components/pending";
 import { Logo, ghostButton } from "@/components/ui";
-import { getUser } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await getUser();
-  const isDemo = Boolean(process.env.DEMO_EMAIL && user?.email === process.env.DEMO_EMAIL);
-
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur print:hidden">
+        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
           <Logo href="/app" />
-          <div className="flex items-center gap-1 sm:gap-3">
-            {isDemo ? (
-              <span className="hidden rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200 sm:inline">
-                Demo account
-              </span>
-            ) : (
-              user?.email && <span className="hidden max-w-56 truncate text-sm text-slate-500 md:inline">{user.email}</span>
-            )}
+          <AppNav className="ml-4 hidden items-center gap-1 md:flex" />
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <Link
+              href="/app/new"
+              className="hidden items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-strong md:inline-flex"
+            >
+              <Mic className="size-4" aria-hidden /> New debrief
+            </Link>
             <form action={signOut} data-nav="true">
-              <SubmitButton className={ghostButton} aria-label="Sign out" icon={<span className="hidden sm:inline">Sign out</span>}>
+              <SubmitButton className={ghostButton} aria-label="Sign out" icon={<span className="hidden lg:inline">Sign out</span>}>
                 <LogOut className="size-4" aria-hidden />
               </SubmitButton>
             </form>
           </div>
         </div>
+        <AppNav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-1.5 md:hidden" />
       </header>
       {children}
     </div>

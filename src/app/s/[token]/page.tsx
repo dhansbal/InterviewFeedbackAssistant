@@ -44,7 +44,7 @@ function TryDebrief() {
         <div>
           <p className="text-lg font-semibold">Write feedback like this in two minutes</p>
           <p className="mt-1 text-sm text-indigo-100">
-            Talk after the interview; Debrief fills your company&apos;s own sheet, with your words as evidence.
+            Talk after the interview; Debrief fills your company&apos;s own evaluation sheet, with your words as evidence.
           </p>
         </div>
       </div>

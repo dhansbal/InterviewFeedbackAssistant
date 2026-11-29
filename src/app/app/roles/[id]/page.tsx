@@ -39,8 +39,8 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
 
   return (
     <Page>
-      <BackLink href="/app">Home</BackLink>
-      <PageHeader eyebrow={tpl?.name ?? "No sheet yet"} title={role.title} actions={start} />
+      <BackLink href="/app/roles">Roles</BackLink>
+      <PageHeader eyebrow={tpl?.name ?? "No evaluation sheet yet"} title={role.title} actions={start} />
 
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
         <div className="space-y-5">
@@ -97,7 +97,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
                 </h2>
                 {role.template_id && (
                   <Link href={`/app/templates/${role.template_id}?role=${role.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
-                    <Pencil className="size-3.5" aria-hidden /> Edit sheet
+                    <Pencil className="size-3.5" aria-hidden /> Edit evaluation sheet
                   </Link>
                 )}
               </div>
