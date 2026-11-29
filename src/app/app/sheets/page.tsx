@@ -66,7 +66,7 @@ export default async function SheetsPage() {
                         <Tag tone={source.tone} className="!px-2 !py-0.5 !text-[11px]">
                           {source.label}
                         </Tag>
-                        {t.name === TECHNICAL_TEMPLATE.name ? "Used for technical round 1 and round 2" : `${t.fields} fields · ${t.structure.sections.length} sections`}
+                        {t.name === TECHNICAL_TEMPLATE.name ? "Used for Technical Round 1 and Round 2" : `${t.fields} fields · ${t.structure.sections.length} sections`}
                       </span>
                     </span>
                   </span>
@@ -82,7 +82,7 @@ export default async function SheetsPage() {
                   </span>
                   <span className="min-h-3.5 flex-1" />
                   <span className="flex items-center gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-                    <span className="min-w-0 flex-1 truncate">{t.name === TECHNICAL_TEMPLATE.name ? "Technical rounds" : /management/i.test(t.name) ? "Management round" : "Any round"}</span>
+                    <span className="min-w-0 flex-1 truncate">{t.name === TECHNICAL_TEMPLATE.name ? "Technical Round 1 and 2" : /management/i.test(t.name) ? "Management Round" : "Any round"}</span>
                     <span className="font-medium text-accent">Open</span>
                   </span>
                 </Link>

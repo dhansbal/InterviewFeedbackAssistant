@@ -9,7 +9,7 @@ import { JdView } from "@/components/JdView";
 import { startNavProgress } from "@/components/pending";
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { jdMeta, jdSummary } from "@/lib/jd";
-import { MANAGEMENT_TEMPLATE, SKILLS_SECTION, TECHNICAL_ROUNDS, TECHNICAL_TEMPLATE, composeSheet } from "@/lib/library";
+import { ROUNDS, SKILLS_SECTION, TECHNICAL_TEMPLATE, composeSheet, templateForRound } from "@/lib/library";
 import { fileProblem } from "@/lib/limits";
 import type { TemplateStructure } from "@/lib/types";
 import { VoiceNote, clock } from "./VoiceNote";
@@ -20,6 +20,11 @@ export type SheetOption = { id: string; name: string; structure: TemplateStructu
 type Step = 1 | 2 | 3 | 4;
 const MIN_WORDS = 12;
 const STEPS = ["Role", "Round", "Notes", "Evaluation"];
+const ROUND_HINT: Record<string, string> = {
+  "Technical Round 1": "First technical interview",
+  "Technical Round 2": "Second technical interview",
+  "Management Round": "Final round with management",
+};
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const fieldCount = (s: TemplateStructure) => s.sections.reduce((n, sec) => n + sec.fields.length, 0);
@@ -161,7 +166,7 @@ export function NewDebrief({
   // Step 2: round (template)
   const technicalId = templates.find((t) => t.name === TECHNICAL_TEMPLATE.name)?.id ?? templates[0]?.id ?? null;
   const [sheetId, setSheetId] = useState<string | null>(preSheet?.id ?? technicalId);
-  const [round, setRound] = useState(TECHNICAL_ROUNDS[0]);
+  const [round, setRound] = useState(ROUNDS[0]);
   const [uploading, setUploading] = useState(templates.length === 0);
   const [showSheet, setShowSheet] = useState(false);
   const [tplFile, setTplFile] = useState<File | null>(null);
@@ -183,11 +188,7 @@ export function NewDebrief({
   const template = templates.find((s) => s.id === sheetId) ?? null;
   const skillSet = sheets.find((s) => s.id === role?.template_id && s.kind === "skills") ?? null;
   const skills = skillSet?.structure.sections.flatMap((s) => s.fields) ?? [];
-  const isTechnical = template?.name === TECHNICAL_TEMPLATE.name;
-  const composed = useMemo(
-    () => (template ? composeSheet(template.structure, skillSet?.structure ?? null, isTechnical ? round : null) : null),
-    [template, skillSet, isTechnical, round],
-  );
+  const composed = useMemo(() => (template ? composeSheet(template.structure, skillSet?.structure ?? null, round) : null), [template, skillSet, round]);
   const needsJd = !creatingRole && role !== null && (!role.jd_text.trim() || replaceJd);
   const meta = role ? jdMeta(role.title, role.jd_text) : undefined;
 
@@ -203,16 +204,11 @@ export function NewDebrief({
 
   const guide = useMemo(() => composed?.sections.filter((s) => s.fields.some((f) => f.type === "rating")) ?? [], [composed]);
 
-  // The rounds, in interview order: Technical round 1, round 2, Management, then any uploaded templates.
-  const choices = useMemo(() => {
-    const list: { key: string; id: string; label: string; hint: string; round: string | null }[] = [];
-    const tech = templates.find((t) => t.name === TECHNICAL_TEMPLATE.name);
-    if (tech) for (const r of TECHNICAL_ROUNDS) list.push({ key: `${tech.id}-${r}`, id: tech.id, label: `Technical · ${r}`, hint: "Technology ratings and skills", round: r });
-    const mgmt = templates.find((t) => t.name === MANAGEMENT_TEMPLATE.name);
-    if (mgmt) list.push({ key: mgmt.id, id: mgmt.id, label: "Management round", hint: "Attitude, culture fit and offer", round: null });
-    for (const t of templates) if (t !== tech && t !== mgmt) list.push({ key: t.id, id: t.id, label: t.name, hint: "Custom template", round: null });
-    return list;
-  }, [templates]);
+  function pickRound(r: string) {
+    setRound(r);
+    const fit = templates.find((t) => t.name === templateForRound(r));
+    if (fit) setSheetId(fit.id);
+  }
 
   function jdForm(): FormData | string {
     if (jdFile && fileProblem(jdFile)) return `${jdFile.name}: ${fileProblem(jdFile)}`;
@@ -323,7 +319,7 @@ export function NewDebrief({
     form.set("role_id", role.id);
     form.set("template_id", template.id);
     if (skillSet) form.set("skills_id", skillSet.id);
-    if (isTechnical) form.set("round", round);
+    form.set("round", round);
     form.set("candidate_label", candidate.trim());
     form.set("notes_text", notes);
     try {
@@ -459,30 +455,46 @@ export function NewDebrief({
     </div>
   ) : (
     <div className="space-y-4">
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Round">
-        {choices.map((c) => {
-          const on = c.id === sheetId && (c.round === null || c.round === round);
-          return (
-            <button
-              key={c.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => {
-                setSheetId(c.id);
-                if (c.round) setRound(c.round);
-              }}
-              className={`rounded-xl border p-4 text-left transition ${on ? "border-accent bg-accent-soft/60 ring-1 ring-accent" : "border-slate-200 bg-white hover:border-slate-300"}`}
-            >
-              <span className="block text-sm font-semibold text-ink">{c.label}</span>
-              <span className="mt-0.5 block text-xs text-slate-500">{c.hint}</span>
-            </button>
-          );
-        })}
+      <div>
+        <p className="mb-2 text-sm font-medium text-slate-700">Round</p>
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Round">
+          {ROUNDS.map((r) => {
+            const on = r === round;
+            return (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => pickRound(r)}
+                className={`rounded-xl border p-4 text-left transition ${on ? "border-accent bg-accent-soft/60 ring-1 ring-accent" : "border-slate-200 bg-white hover:border-slate-300"}`}
+              >
+                <span className="block text-sm font-semibold text-ink">{r}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">{ROUND_HINT[r]}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <button type="button" className={`${linkButton} -ml-2`} onClick={() => setUploading(true)}>
-        <Upload className="size-4" aria-hidden /> Use your own template
-      </button>
+
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <label htmlFor="template" className="text-sm font-medium text-slate-700">
+            Evaluation template
+          </label>
+          <button type="button" className={linkButton} onClick={() => setUploading(true)}>
+            <Upload className="size-4" aria-hidden /> Upload your own
+          </button>
+        </div>
+        <select id="template" className={inputClass} value={sheetId ?? ""} onChange={(e) => setSheetId(e.target.value)}>
+          {templates.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+              {t.name === templateForRound(round) ? " (recommended for this round)" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <div className={panel}>
         <div className="flex items-center justify-between gap-3 p-4">
@@ -664,11 +676,11 @@ export function NewDebrief({
 
   const heading: Record<Step, string> = {
     1: "Which role was the interview for?",
-    2: "Which round was it?",
+    2: "Round and evaluation template",
     3: "Your interview notes",
     4: "Preparing the evaluation",
   };
-  const context = [step > 1 ? role?.title : null, step > 2 && composed ? (isTechnical ? `Technical · ${round}` : composed.name) : null].filter(Boolean).join(" · ");
+  const context = [step > 1 ? role?.title : null, step > 2 ? round : null, step > 2 ? template?.name : null].filter(Boolean).join(" · ");
 
   let primary: ReactNode = null;
   if (step === 1) {
@@ -680,7 +692,7 @@ export function NewDebrief({
     );
   } else if (step === 2) {
     primary = (
-      <button className={primaryButton} onClick={() => (composed && !uploading ? setStep(3) : setError("Choose a round, or add your template first."))} disabled={busy || !composed || uploading}>
+      <button className={primaryButton} onClick={() => (composed && !uploading ? setStep(3) : setError("Choose a round and a template, or add your template first."))} disabled={busy || !composed || uploading}>
         Continue
       </button>
     );
