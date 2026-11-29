@@ -1,57 +1,126 @@
 import type { TemplateField, TemplateStructure } from "./types";
 
-// Ready-made roles, job descriptions and interview scorecards.
+// Ready-made evaluation templates, skill sets, roles and job descriptions.
 //
-// Every scorecard follows one common template, modelled on how structured-hiring
-// tools lay out scorecards: a role-specific skills section, then the same core
-// competencies, culture and overall sections for every role. Only the skills
-// change from role to role, so feedback stays comparable across a company.
+// There are two templates, modelled on the forms Dhanya's company uses:
+// Technical (used for technical round 1 and round 2) and Management round.
+// Skills are kept separately, one skill set per role. When an interviewer
+// starts a debrief they pick a template and a skill set, and the skills fill
+// the template's "Skills and rating" section.
 //
 // Job descriptions follow the usual job-board layout (summary, what you'll do,
 // what you'll bring, nice to have). The text is written for Debrief, not copied
 // from any listing.
 
-const SCALE = { min: 1, max: 4, labels: ["Does not meet", "Partially meets", "Meets", "Exceeds"] };
-const RECOMMENDATION = ["Strong yes", "Yes", "No", "Strong no"];
+export const SCALE = { min: 1, max: 5, labels: ["Poor", "Average", "Good", "Very good", "Excellent"] };
+export const DECISION = ["Recommended", "Rejected"];
+export const SKILLS_SECTION = "Skills and rating";
+export const TECHNICAL_ROUNDS = ["Round 1", "Round 2"];
 
 const rating = (id: string, label: string, guidance: string): TemplateField => ({ id, label, type: "rating", guidance, options: [] });
 const text = (id: string, label: string, guidance: string): TemplateField => ({ id, label, type: "text", guidance, options: [] });
+const decision: TemplateField = { id: "decision", label: "Decision", type: "recommendation", guidance: "Recommended or Rejected", options: DECISION };
 
-/** The sections every scorecard shares. */
-const CORE_SECTIONS: TemplateStructure["sections"] = [
-  {
-    title: "Core competencies",
-    fields: [
-      rating("problem_solving", "Problem solving", "Breaks problems down, weighs options and explains trade-offs"),
-      rating("communication", "Communication", "Clear and structured; adapts to the audience and listens well"),
-      rating("collaboration", "Collaboration", "Works across teams, handles disagreement, gives credit"),
-      rating("ownership", "Ownership", "Takes responsibility end to end and follows through"),
-    ],
-  },
-  {
-    title: "Culture and motivation",
-    fields: [
-      rating("values", "Values and culture add", "Shows the behaviours the team values and brings a perspective it lacks"),
-      rating("motivation", "Motivation for the role", "Clear, genuine reasons for wanting this role and team"),
-    ],
-  },
-  {
-    title: "Overall",
-    fields: [
-      text("key_takeaways", "Key take-aways", "Two or three lines a hiring manager can read in ten seconds"),
-      text("strengths", "Strengths", "What stood out, with examples"),
-      text("concerns", "Concerns and areas to probe", "Gaps or risks the next interviewer should dig into"),
-      { id: "recommendation", label: "Overall recommendation", type: "recommendation", guidance: "", options: RECOMMENDATION },
-    ],
-  },
-];
+export const TECHNICAL_TEMPLATE: TemplateStructure = {
+  name: "Technical evaluation",
+  scale: SCALE,
+  sections: [
+    {
+      title: "Candidate self rating",
+      fields: [
+        text("self_primary", "Primary technology (self rating)", "The candidate's main technology and how they rate themselves, e.g. Python – 4"),
+        text("self_secondary", "Secondary technology (self rating)", "Their second technology and self rating, e.g. Angular – 4"),
+      ],
+    },
+    {
+      title: "Panel rating",
+      fields: [
+        rating("overall_rating", "Overall rating", "Your overall view of the candidate's technical ability for this role"),
+        rating("primary_tech_rating", "Primary technology rating", "How strong they really are in their primary technology"),
+        rating("secondary_tech_rating", "Secondary technology rating", "How strong they really are in their secondary technology"),
+      ],
+    },
+    { title: SKILLS_SECTION, fields: [] },
+    {
+      title: "Assessment",
+      fields: [
+        text("strengths", "Strengths", "Key strengths we could use on this or another project, and any niche skills"),
+        text("learnability", "Learnability", "Ability to learn, scale and adapt to the technology we need"),
+        text("interview_notes", "Interview notes", "A descriptive summary of the interview"),
+        decision,
+      ],
+    },
+  ],
+};
 
-function scorecard(name: string, skills: [string, string, string][]): TemplateStructure {
-  return {
-    name,
-    scale: SCALE,
-    sections: [{ title: "Role-specific skills", fields: skills.map(([id, label, g]) => rating(id, label, g)) }, ...CORE_SECTIONS],
-  };
+export const MANAGEMENT_TEMPLATE: TemplateStructure = {
+  name: "Management round evaluation",
+  scale: SCALE,
+  sections: [
+    {
+      title: "Remuneration and expectations",
+      fields: [
+        text("expected_role", "Expected role", "The role the candidate is looking for"),
+        text("expected_location", "Expected location", "Where the candidate wants to work"),
+      ],
+    },
+    {
+      title: "Panel rating",
+      fields: [
+        rating("overall_rating", "Overall rating", "Your overall view of the candidate for this role"),
+        rating("communication", "Communication", "Clear, structured and confident; listens well"),
+        rating("attitude", "Attitude", "Positive, open to feedback, takes ownership"),
+        rating("clarity_of_thought", "Clarity of thought", "Reasons clearly and gets to the point"),
+        rating("values_culture", "Alignment to values and culture", "Shows the behaviours the company values"),
+        rating("execution_mindset", "Execution mindset", "Bias to action; delivers and follows through"),
+      ],
+    },
+    { title: SKILLS_SECTION, fields: [] },
+    {
+      title: "Assessment",
+      fields: [
+        text("strengths", "Strengths", "Key strengths we could use on this or another project, and any niche skills"),
+        text("learnability", "Learnability", "Ability to learn, scale and adapt to what the role needs"),
+        text("interview_notes", "Interview notes", "A descriptive summary of the interview"),
+      ],
+    },
+    {
+      title: "Offer",
+      fields: [
+        text("proposed_band", "Proposed band or grade", "The band or grade you'd propose"),
+        text("proposed_role", "Proposed role", "The role you'd propose"),
+        decision,
+      ],
+    },
+  ],
+};
+
+export const baseTemplates = [TECHNICAL_TEMPLATE, MANAGEMENT_TEMPLATE];
+
+/** A skill set is a sheet with one section of rated skills. */
+export function skillSet(name: string, skills: [string, string, string][]): TemplateStructure {
+  return { name, scale: SCALE, sections: [{ title: SKILLS_SECTION, fields: skills.map(([id, label, g]) => rating(id, label, g)) }] };
+}
+
+/**
+ * The sheet an interviewer fills: the template with the skills placed in its
+ * "Skills and rating" section (added first if the template has none), and the
+ * round in its name.
+ */
+export function composeSheet(template: TemplateStructure, skills: TemplateStructure | null, round?: string | null): TemplateStructure {
+  const skillFields = (skills?.sections ?? []).flatMap((s) => s.fields);
+  const taken = new Set(template.sections.flatMap((s) => s.fields.map((f) => f.id)));
+  const fields = skillFields.map((f) => (taken.has(f.id) ? { ...f, id: `skill_${f.id}` } : f));
+  let placed = false;
+  const sections = template.sections
+    .map((s) => {
+      if (s.title !== SKILLS_SECTION) return s;
+      placed = true;
+      return { ...s, fields: [...s.fields, ...fields] };
+    })
+    .filter((s) => s.fields.length > 0);
+  if (!placed && fields.length) sections.unshift({ title: SKILLS_SECTION, fields });
+  return { ...template, name: round ? `${template.name} · ${round}` : template.name, sections };
 }
 
 export type LibraryRole = {
@@ -59,7 +128,7 @@ export type LibraryRole = {
   department: string;
   level: string;
   location: string;
-  scorecard: TemplateStructure;
+  skills: TemplateStructure;
   jd: string;
 };
 
@@ -80,7 +149,7 @@ function role(
   nice: string[],
 ): LibraryRole {
   const meta = `${department} · ${level} · ${location} · Full-time`;
-  return { title, department, level, location, scorecard: scorecard(`${title} scorecard`, skills), jd: jd(title, meta, summary, doing, bring, nice) };
+  return { title, department, level, location, skills: skillSet(`${title} skills`, skills), jd: jd(title, meta, summary, doing, bring, nice) };
 }
 
 export const libraryRoles: LibraryRole[] = [
@@ -320,10 +389,23 @@ export const libraryRoles: LibraryRole[] = [
   ),
 ];
 
-export const libraryTemplates: TemplateStructure[] = libraryRoles.map((r) => r.scorecard);
+export const librarySkillSets: TemplateStructure[] = libraryRoles.map((r) => r.skills);
 
 /** Department, level and location for ready-made roles, by title. */
 export const roleMeta = new Map(libraryRoles.map((r) => [r.title, { department: r.department, level: r.level, location: r.location }]));
 
-/** The first version of the ready-made sheets, replaced by the scorecards above. */
-export const legacyTemplateNames = ["General interview sheet", "Frontend engineering sheet", "Design interview sheet", "Customer success sheet"];
+/** Earlier ready-made sheets, replaced by the two templates and the skill sets. */
+export const legacyTemplateNames = [
+  "General interview sheet",
+  "Frontend engineering sheet",
+  "Design interview sheet",
+  "Customer success sheet",
+  ...libraryRoles.map((r) => `${r.title} scorecard`),
+];
+
+/** The skill set that best fits a role: same title, or one title containing the other. */
+export function matchSkillSet<T extends { name: string }>(roleTitle: string, sets: T[]): T | undefined {
+  const t = roleTitle.toLowerCase().trim();
+  const base = (n: string) => n.toLowerCase().replace(/\s+skills$/, "").trim();
+  return sets.find((s) => base(s.name) === t) ?? sets.find((s) => t.includes(base(s.name))) ?? sets.find((s) => base(s.name).includes(t));
+}

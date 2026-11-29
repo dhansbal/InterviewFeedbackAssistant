@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { readTemplate, templateFromJobDescription } from "@/lib/ai";
+import { readTemplate, skillsFromJobDescription } from "@/lib/ai";
+import { skillSet } from "@/lib/library";
 import { fail, handleError } from "@/lib/http";
 import { getUser } from "@/lib/supabase/server";
 import { readInput } from "@/lib/uploads";
 
 export const maxDuration = 120;
 
-// Adds a new evaluation sheet: read from an upload, or suggested from a role's job description.
+// Adds an evaluation template read from an upload, or a skill set: suggested
+// from a role's job description, or typed one skill per line.
 export async function POST(request: Request) {
   const { supabase, user } = await getUser();
   if (!user) return fail("Please sign in again.", 401);
@@ -15,7 +17,7 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const mode = String(form.get("mode") ?? "");
     let structure;
-    let source: "upload" | "job_description";
+    let source: "upload" | "skills";
 
     if (mode === "upload") {
       const input = await readInput(form, "tpl");
@@ -29,11 +31,30 @@ export async function POST(request: Request) {
       const roleId = String(form.get("role_id") ?? "");
       const { data: role } = await supabase.from("roles").select("title, jd_text").eq("id", roleId).maybeSingle();
       if (!role) return fail("Pick a role first.", 404);
-      if (!role.jd_text.trim()) return fail("Add a job description to the role so we can suggest criteria.");
-      structure = await templateFromJobDescription(role.title, role.jd_text);
-      source = "job_description";
+      if (!role.jd_text.trim()) return fail("Add a job description to the role so we can suggest skills.");
+      structure = await skillsFromJobDescription(role.title, role.jd_text);
+      source = "skills";
+    } else if (mode === "skills") {
+      const name = String(form.get("name") ?? "").trim();
+      const lines = String(form.get("skills") ?? "")
+        .split("\n")
+        .map((l) => l.replace(/^[-•*\d.)\s]+/, "").trim())
+        .filter(Boolean)
+        .slice(0, 20);
+      if (!name) return fail("Give the skill set a name, such as the role.");
+      if (!lines.length) return fail("Add at least one skill, one per line.");
+      const used = new Set<string>();
+      const skills = lines.map((line): [string, string, string] => {
+        const [label, ...rest] = line.split(/\s+[–—-]\s+|:\s+/);
+        let id = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "skill";
+        while (used.has(id)) id += "_2";
+        used.add(id);
+        return [id, label.slice(0, 80), rest.join(" ").slice(0, 200)];
+      });
+      structure = skillSet(name.slice(0, 80), skills);
+      source = "skills";
     } else {
-      return fail("Choose how to add the sheet.");
+      return fail("Choose how to add the evaluation sheet.");
     }
 
     const name = (structure.name || "Evaluation sheet").slice(0, 80);

@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   Keyboard,
+  ListChecks,
   LoaderCircle,
   MapPin,
   Mic,
@@ -27,19 +28,20 @@ import { FileOrText } from "@/components/FileOrText";
 import { startNavProgress } from "@/components/pending";
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { jdMeta } from "@/lib/jd";
+import { SKILLS_SECTION, TECHNICAL_ROUNDS, TECHNICAL_TEMPLATE, composeSheet, matchSkillSet } from "@/lib/library";
 import { fileProblem } from "@/lib/limits";
 import type { TemplateStructure } from "@/lib/types";
 import { VoiceNote, clock } from "./VoiceNote";
 
 export type RoleOption = { id: string; title: string; jd_text: string; template_id: string | null };
-export type SheetOption = { id: string; name: string; structure: TemplateStructure };
+export type SheetOption = { id: string; name: string; structure: TemplateStructure; kind: "template" | "skills" };
 
 type Step = 1 | 2 | 3 | 4;
 const MIN_WORDS = 12;
 
 const STEPS: { label: string; hint: string }[] = [
   { label: "Role", hint: "Job and job description" },
-  { label: "Evaluation sheet", hint: "The scorecard to fill" },
+  { label: "Evaluation sheet", hint: "Template and skills" },
   { label: "Interview notes", hint: "Record or type, then check" },
   { label: "Evaluation", hint: "Filled and ready to review" },
 ];
@@ -194,11 +196,11 @@ function ScorecardPreview({ sheet }: { sheet: TemplateStructure }) {
           </span>
         ))}
       </div>
-      {sheet.sections.map((s, si) => (
+      {sheet.sections.map((s) => (
         <div key={s.title} className="border-b border-slate-100 last:border-0">
           <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 md:px-5">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{s.title}</span>
-            {si === 0 && /role/i.test(s.title) && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">Changes by role</span>}
+            {s.title === SKILLS_SECTION && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">From the skill set</span>}
           </div>
           <ul className="divide-y divide-slate-100">
             {s.fields.map((f) => (
@@ -254,12 +256,16 @@ export function NewDebrief({
   initialSheets,
   startRole,
   startSheet,
+  startSkills = null,
+  startAtSheet = false,
   addRole = false,
 }: {
   initialRoles: RoleOption[];
   initialSheets: SheetOption[];
   startRole: string | null;
   startSheet: string | null;
+  startSkills?: string | null;
+  startAtSheet?: boolean;
   addRole?: boolean;
 }) {
   const router = useRouter();
@@ -267,8 +273,8 @@ export function NewDebrief({
   const [sheets, setSheets] = useState(initialSheets);
 
   const preRole = initialRoles.find((r) => r.id === startRole) ?? null;
-  const preSheet = initialSheets.find((s) => s.id === startSheet) ?? null;
-  const [step, setStep] = useState<Step>(preRole ? (preSheet ? 3 : 2) : 1);
+  const preSheet = initialSheets.find((s) => s.id === startSheet && s.kind === "template") ?? null;
+  const [step, setStep] = useState<Step>(preRole ? (preSheet && !startAtSheet ? 3 : 2) : 1);
 
   // Step 1: role and job description
   const [roleId, setRoleId] = useState<string | null>(preRole?.id ?? initialRoles[0]?.id ?? null);
@@ -281,10 +287,21 @@ export function NewDebrief({
   const [jdOpen, setJdOpen] = useState(false);
 
   // Step 2: evaluation sheet
-  const [sheetId, setSheetId] = useState<string | null>(preSheet?.id ?? preRole?.template_id ?? initialSheets[0]?.id ?? null);
-  const [addingSheet, setAddingSheet] = useState(initialSheets.length === 0);
-  const [sheetQuery, setSheetQuery] = useState("");
-  const [sheetMode, setSheetMode] = useState<"upload" | "suggest">("upload");
+  const defaultTemplate = (r: RoleOption | null, list: SheetOption[]) => {
+    const templates = list.filter((s) => s.kind === "template");
+    return (templates.find((s) => s.id === r?.template_id) ?? templates.find((s) => s.name === TECHNICAL_TEMPLATE.name) ?? templates[0])?.id ?? null;
+  };
+  const defaultSkills = (r: RoleOption | null, list: SheetOption[]) => (r ? matchSkillSet(r.title, list.filter((s) => s.kind === "skills"))?.id ?? null : null);
+  const [sheetId, setSheetId] = useState<string | null>(preSheet?.id ?? defaultTemplate(preRole, initialSheets));
+  const [skillsId, setSkillsId] = useState<string | null>(
+    initialSheets.some((s) => s.id === startSkills && s.kind === "skills") ? startSkills : defaultSkills(preRole, initialSheets),
+  );
+  const [round, setRound] = useState(TECHNICAL_ROUNDS[0]);
+  const [adding, setAdding] = useState<null | "template" | "skills">(initialSheets.some((s) => s.kind === "template") ? null : "template");
+  const [skillQuery, setSkillQuery] = useState("");
+  const [skillMode, setSkillMode] = useState<"type" | "suggest">("type");
+  const [skillName, setSkillName] = useState("");
+  const [skillLines, setSkillLines] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
   const [tplText, setTplText] = useState("");
 
@@ -300,7 +317,15 @@ export function NewDebrief({
   const [fillStep, setFillStep] = useState(0);
 
   const role = roles.find((r) => r.id === roleId) ?? null;
-  const sheet = sheets.find((s) => s.id === sheetId) ?? null;
+  const templates = sheets.filter((s) => s.kind === "template");
+  const skillSets = sheets.filter((s) => s.kind === "skills");
+  const template = templates.find((s) => s.id === sheetId) ?? null;
+  const skills = skillSets.find((s) => s.id === skillsId) ?? null;
+  const isTechnical = template?.name === TECHNICAL_TEMPLATE.name;
+  const composed = useMemo(
+    () => (template ? composeSheet(template.structure, skills?.structure ?? null, isTechnical ? round : null) : null),
+    [template, skills, isTechnical, round],
+  );
   const needsJd = !creatingRole && role !== null && (!role.jd_text.trim() || replaceJd);
 
   useEffect(() => {
@@ -313,14 +338,15 @@ export function NewDebrief({
     return roles.filter((r) => !q || r.title.toLowerCase().includes(q) || jdMeta(r.title, r.jd_text)?.department.toLowerCase().includes(q));
   }, [roles, roleQuery]);
 
-  const visibleSheets = useMemo(() => {
-    const q = sheetQuery.trim().toLowerCase();
-    const list = sheets.filter((s) => !q || s.name.toLowerCase().includes(q));
-    // The role's own sheet first.
-    return list.sort((a, b) => Number(b.id === role?.template_id) - Number(a.id === role?.template_id));
-  }, [sheets, sheetQuery, role]);
+  const matchedSkills = role ? matchSkillSet(role.title, skillSets)?.id : undefined;
+  const visibleSkills = useMemo(() => {
+    const q = skillQuery.trim().toLowerCase();
+    const list = skillSets.filter((s) => !q || s.name.toLowerCase().includes(q) || s.structure.sections.some((sec) => sec.fields.some((f) => f.label.toLowerCase().includes(q))));
+    // The skill set that matches the role first.
+    return list.sort((a, b) => Number(b.id === matchedSkills) - Number(a.id === matchedSkills));
+  }, [skillSets, skillQuery, matchedSkills]);
 
-  const guide = useMemo(() => sheet?.structure.sections.filter((s) => s.fields.some((f) => f.type === "rating")) ?? [], [sheet]);
+  const guide = useMemo(() => composed?.sections.filter((s) => s.fields.some((f) => f.type === "rating")) ?? [], [composed]);
 
   function jdForm(): FormData | string {
     if (jdFile && fileProblem(jdFile)) return `${jdFile.name}: ${fileProblem(jdFile)}`;
@@ -332,8 +358,9 @@ export function NewDebrief({
   }
 
   function goToSheet(r: RoleOption) {
-    setSheetId((cur) => (r.template_id && sheets.some((s) => s.id === r.template_id) ? r.template_id : cur && sheets.some((s) => s.id === cur) ? cur : sheets[0]?.id ?? null));
-    setAddingSheet(sheets.length === 0);
+    setSheetId(defaultTemplate(r, sheets));
+    setSkillsId(defaultSkills(r, sheets));
+    setAdding(templates.length === 0 ? "template" : null);
     setJdFile(null);
     setJdText("");
     setReplaceJd(false);
@@ -385,23 +412,33 @@ export function NewDebrief({
   async function addSheet() {
     setError(null);
     const form = new FormData();
-    form.set("mode", sheetMode);
-    if (sheetMode === "upload") {
+    if (adding === "template") {
+      form.set("mode", "upload");
       if (tplFile && fileProblem(tplFile)) return setError(`${tplFile.name}: ${fileProblem(tplFile)}`);
-      if (!tplFile && !tplText.trim()) return setError("Upload your evaluation sheet, or paste its text.");
+      if (!tplFile && !tplText.trim()) return setError("Upload your evaluation template, or paste its text.");
       if (tplFile) form.set("tpl_file", tplFile);
       else form.set("tpl_text", tplText);
-    } else if (roleId) {
-      form.set("role_id", roleId);
+    } else if (skillMode === "type") {
+      form.set("mode", "skills");
+      form.set("name", skillName.trim() || `${role?.title ?? "New"} skills`);
+      form.set("skills", skillLines);
+      if (!skillLines.trim()) return setError("Add at least one skill, one per line.");
+    } else {
+      form.set("mode", "suggest");
+      if (roleId) form.set("role_id", roleId);
     }
     setBusy(true);
     try {
-      const { template } = await send("/api/templates", { method: "POST", body: form });
-      setSheets((ss) => [...ss, template as SheetOption]);
-      setSheetId(template.id);
-      setAddingSheet(false);
+      const { template: created } = await send("/api/templates", { method: "POST", body: form });
+      const kind = adding === "template" ? "template" : "skills";
+      setSheets((ss) => [...ss, { ...(created as SheetOption), kind }]);
+      if (kind === "template") setSheetId(created.id);
+      else setSkillsId(created.id);
+      setAdding(null);
       setTplFile(null);
       setTplText("");
+      setSkillLines("");
+      setSkillName("");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -429,14 +466,16 @@ export function NewDebrief({
     setError(null);
     if (!candidate.trim()) return setError("Add the candidate's name.");
     if (words(notes) < MIN_WORDS) return setError("Your notes are too short to fill the evaluation sheet. Add a line for each criterion you assessed.");
-    if (!role || !sheet) return setError("Select a role and an evaluation sheet first.");
+    if (!role || !template) return setError("Select a role and an evaluation template first.");
 
     setStep(4);
     setFillStep(0);
     const timer = setInterval(() => setFillStep((s) => Math.min(s + 1, 1)), 12000);
     const form = new FormData();
     form.set("role_id", role.id);
-    form.set("template_id", sheet.id);
+    form.set("template_id", template.id);
+    if (skills) form.set("skills_id", skills.id);
+    if (isTechnical) form.set("round", round);
     form.set("candidate_label", candidate.trim());
     form.set("notes_text", notes);
     try {
@@ -451,7 +490,7 @@ export function NewDebrief({
     }
   }
 
-  const backToSheet = `/app/new?role=${roleId ?? ""}&template=${sheetId ?? ""}`;
+  const backToSheet = `/app/new?role=${roleId ?? ""}&template=${sheetId ?? ""}&skills=${skillsId ?? ""}&at=sheet`;
   const meta = role ? jdMeta(role.title, role.jd_text) : undefined;
 
   /* ---------- Step bodies ---------- */
@@ -573,101 +612,194 @@ export function NewDebrief({
     </div>
   );
 
-  const sheetStep = (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <Panel className="overflow-hidden">
+  const radioRow = (on: boolean) =>
+    `flex w-full items-center gap-3 border-l-2 px-4 py-3 text-left transition ${on ? "border-accent bg-accent-soft/60" : "border-transparent hover:bg-slate-50"}`;
+
+  const addPanel =
+    adding === "template" ? (
+      <Panel>
         <PanelHeader
-          title="Evaluation sheets"
-          sub={`${sheets.length} available`}
+          title="Upload your own template"
+          sub="We read your company's form and keep its wording"
           actions={
-            !addingSheet && (
-              <button type="button" className={linkButton} onClick={() => setAddingSheet(true)}>
-                <Plus className="size-4" aria-hidden /> Add evaluation sheet
+            templates.length > 0 && (
+              <button type="button" className={linkButton} onClick={() => setAdding(null)}>
+                <X className="size-4" aria-hidden /> Cancel
               </button>
             )
           }
         />
-        <div className="border-b border-slate-100 p-3">
-          <SearchBox value={sheetQuery} onChange={setSheetQuery} placeholder="Search evaluation sheets" />
+        <div className="space-y-4 p-4 md:p-5">
+          <FileOrText label="Evaluation template" hint="PDF, screenshot or text" file={tplFile} setFile={setTplFile} text={tplText} setText={setTplText} />
+          <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={addSheet} disabled={busy}>
+            {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Upload className="size-4" aria-hidden />}
+            {busy ? "Reading your template… about 20 s" : "Add template"}
+          </button>
         </div>
-        <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto" role="radiogroup" aria-label="Evaluation sheet">
-          {visibleSheets.map((s) => {
-            const on = s.id === sheetId && !addingSheet;
-            return (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => {
-                    setSheetId(s.id);
-                    setAddingSheet(false);
-                  }}
-                  className={`flex w-full items-center gap-3 border-l-2 px-4 py-3 text-left transition ${on ? "border-accent bg-accent-soft/60" : "border-transparent hover:bg-slate-50"}`}
-                >
-                  <FileText className={`size-4 shrink-0 ${on ? "text-accent" : "text-slate-400"}`} aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">{s.name}</span>
-                    <span className="block text-xs text-slate-500">
-                      {fieldCount(s.structure)} criteria · {s.structure.sections.length} sections
-                    </span>
-                  </span>
-                  {role?.template_id === s.id && <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">Linked to role</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
       </Panel>
+    ) : (
+      <Panel>
+        <PanelHeader
+          title="Add skills"
+          sub={`The skills to rate for ${role?.title ?? "this role"}`}
+          actions={
+            <button type="button" className={linkButton} onClick={() => setAdding(null)}>
+              <X className="size-4" aria-hidden /> Cancel
+            </button>
+          }
+        />
+        <div className="space-y-4 p-4 md:p-5">
+          <Segmented
+            value={skillMode}
+            onChange={setSkillMode}
+            options={[
+              { value: "type", label: "Type them", icon: <Keyboard className="size-4" aria-hidden /> },
+              { value: "suggest", label: "From the JD", icon: <Sparkles className="size-4" aria-hidden /> },
+            ]}
+          />
+          {skillMode === "type" ? (
+            <>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Name</span>
+                <input className={`${inputClass} mt-1.5`} value={skillName} onChange={(e) => setSkillName(e.target.value)} placeholder={`${role?.title ?? "Role"} skills`} maxLength={80} />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-slate-700">Skills, one per line</span>
+                <span className="mt-0.5 block text-xs text-slate-500">Add what good looks like after a dash, if you like.</span>
+                <textarea
+                  className={`${inputClass} mt-1.5 min-h-36 text-sm leading-relaxed`}
+                  value={skillLines}
+                  onChange={(e) => setSkillLines(e.target.value)}
+                  placeholder={"Angular - components, RxJS, state management\nPython - clean, tested code\nSQL"}
+                />
+              </label>
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">We&apos;ll pick 4 to 6 skills from the {role?.title ?? "role"} job description. You can edit them afterwards.</p>
+          )}
+          <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={addSheet} disabled={busy}>
+            {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}
+            {busy ? (skillMode === "type" ? "Saving…" : "Picking skills from the JD… about 15 s") : "Save skills"}
+          </button>
+        </div>
+      </Panel>
+    );
 
-      {addingSheet ? (
-        <Panel>
+  const sheetStep = (
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+      <div className="space-y-4">
+        <Panel className="overflow-hidden">
           <PanelHeader
-            title="Add evaluation sheet"
-            sub="Upload your company's form, or build one from the job description"
+            title="1. Template"
+            sub="The form your company uses for this round"
             actions={
-              sheets.length > 0 && (
-                <button type="button" className={linkButton} onClick={() => setAddingSheet(false)}>
-                  <X className="size-4" aria-hidden /> Cancel
+              adding !== "template" && (
+                <button type="button" className={linkButton} onClick={() => setAdding("template")}>
+                  <Upload className="size-4" aria-hidden /> Upload
                 </button>
               )
             }
           />
-          <div className="space-y-4 p-4 md:p-5">
-            <Segmented
-              value={sheetMode}
-              onChange={setSheetMode}
-              options={[
-                { value: "upload", label: "Upload", icon: <Upload className="size-4" aria-hidden /> },
-                { value: "suggest", label: "From the JD", icon: <Sparkles className="size-4" aria-hidden /> },
-              ]}
-            />
-            {sheetMode === "upload" ? (
-              <FileOrText label="Evaluation sheet" hint="PDF, screenshot or text" file={tplFile} setFile={setTplFile} text={tplText} setText={setTplText} />
-            ) : (
-              <p className="text-sm text-slate-600">
-                We&apos;ll pick 4 to 6 skills from the {role?.title ?? "role"} job description and add strengths, concerns and a recommendation. You can edit them afterwards.
-              </p>
-            )}
-            <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={addSheet} disabled={busy}>
-              {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-              {busy ? (sheetMode === "upload" ? "Reading your evaluation sheet… about 20 s" : "Building from the JD… about 20 s") : "Add evaluation sheet"}
-            </button>
-          </div>
+          <ul className="divide-y divide-slate-100" role="radiogroup" aria-label="Evaluation template">
+            {templates.map((t) => {
+              const on = t.id === sheetId;
+              const technical = t.name === TECHNICAL_TEMPLATE.name;
+              return (
+                <li key={t.id}>
+                  <button type="button" role="radio" aria-checked={on} onClick={() => setSheetId(t.id)} className={radioRow(on)}>
+                    <FileText className={`size-4 shrink-0 ${on ? "text-accent" : "text-slate-400"}`} aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">{t.name}</span>
+                      <span className="block text-xs text-slate-500">{technical ? "Technical round 1 and round 2" : `${fieldCount(t.structure)} fields · ${t.structure.sections.length} sections`}</span>
+                    </span>
+                  </button>
+                  {on && technical && (
+                    <div className="flex items-center gap-2 border-l-2 border-accent bg-accent-soft/60 px-4 pb-3 pl-11">
+                      <span className="text-xs font-medium text-slate-600">Round</span>
+                      {TECHNICAL_ROUNDS.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          aria-pressed={round === r}
+                          onClick={() => setRound(r)}
+                          className={`rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition ${round === r ? "bg-accent text-white ring-accent" : "bg-white text-slate-600 ring-slate-200 hover:text-ink"}`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </Panel>
+
+        <Panel className="overflow-hidden">
+          <PanelHeader
+            title="2. Skills"
+            sub="Rated in the template's Skills and rating section"
+            actions={
+              adding !== "skills" && (
+                <button type="button" className={linkButton} onClick={() => setAdding("skills")}>
+                  <Plus className="size-4" aria-hidden /> Add skills
+                </button>
+              )
+            }
+          />
+          <div className="border-b border-slate-100 p-3">
+            <SearchBox value={skillQuery} onChange={setSkillQuery} placeholder="Search skills or roles" />
+          </div>
+          <ul className="max-h-[22rem] divide-y divide-slate-100 overflow-y-auto" role="radiogroup" aria-label="Skills">
+            {visibleSkills.map((k) => {
+              const on = k.id === skillsId;
+              const list = k.structure.sections.flatMap((sec) => sec.fields.map((f) => f.label));
+              return (
+                <li key={k.id}>
+                  <button type="button" role="radio" aria-checked={on} onClick={() => setSkillsId(k.id)} className={radioRow(on)}>
+                    <ListChecks className={`size-4 shrink-0 ${on ? "text-accent" : "text-slate-400"}`} aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">{k.name}</span>
+                      <span className="block truncate text-xs text-slate-500">{list.join(", ")}</span>
+                    </span>
+                    {k.id === matchedSkills && <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">Matches role</span>}
+                  </button>
+                </li>
+              );
+            })}
+            <li>
+              <button type="button" role="radio" aria-checked={skillsId === null} onClick={() => setSkillsId(null)} className={radioRow(skillsId === null)}>
+                <X className={`size-4 shrink-0 ${skillsId === null ? "text-accent" : "text-slate-400"}`} aria-hidden />
+                <span className="text-sm font-medium text-slate-600">No separate skills</span>
+              </button>
+            </li>
+          </ul>
+        </Panel>
+      </div>
+
+      {adding ? (
+        addPanel
       ) : (
-        sheet && (
-          <Panel className="overflow-hidden">
+        composed &&
+        template && (
+          <Panel className="self-start overflow-hidden">
             <PanelHeader
-              title={sheet.name}
-              sub={`${fieldCount(sheet.structure)} criteria`}
+              title={composed.name}
+              sub={`${fieldCount(composed)} fields${skills ? ` · skills from ${skills.name}` : ""}`}
               actions={
-                <Link href={`/app/templates/${sheet.id}?next=${encodeURIComponent(backToSheet)}`} className={linkButton}>
-                  <Pencil className="size-3.5" aria-hidden /> Edit
-                </Link>
+                <>
+                  <Link href={`/app/templates/${template.id}?next=${encodeURIComponent(backToSheet)}`} className={linkButton}>
+                    <Pencil className="size-3.5" aria-hidden /> Template
+                  </Link>
+                  {skills && (
+                    <Link href={`/app/templates/${skills.id}?next=${encodeURIComponent(backToSheet)}`} className={linkButton}>
+                      <Pencil className="size-3.5" aria-hidden /> Skills
+                    </Link>
+                  )}
+                </>
               }
             />
-            <ScorecardPreview sheet={sheet.structure} />
+            <ScorecardPreview sheet={composed} />
           </Panel>
         )
       )}
@@ -698,7 +830,7 @@ export function NewDebrief({
           <div className="grid gap-4 p-4 sm:grid-cols-2 md:p-5">
             <label className="block">
               <span className="text-sm font-medium text-slate-700">Candidate name</span>
-              <input className={`${inputClass} mt-1.5`} value={candidate} onChange={(e) => setCandidate(e.target.value)} placeholder="e.g. Priya Raman" maxLength={40} autoComplete="off" />
+              <input className={`${inputClass} mt-1.5`} value={candidate} onChange={(e) => setCandidate(e.target.value)} placeholder="e.g. Priya Raman" maxLength={80} autoComplete="off" />
             </label>
             <div className="text-sm">
               <span className="font-medium text-slate-700">Interview for</span>
@@ -820,9 +952,9 @@ export function NewDebrief({
 
   const heading: Record<Step, [string, string]> = {
     1: ["Select the role", "The job description loads with it and gives the evaluation context."],
-    2: ["Choose the evaluation sheet", "Every scorecard shares the same core sections; the skills change by role."],
+    2: ["Build the evaluation sheet", "Pick the template for this round, then the skills to rate. The skills fill the template's Skills and rating section."],
     3: ["Capture your interview notes", "Record a voice note or type. You'll check the text before anything is filled."],
-    4: ["Preparing the evaluation", "Hang tight while we fill the scorecard."],
+    4: ["Preparing the evaluation", "Hang tight while we fill the evaluation sheet."],
   };
 
   let primary: ReactNode = null;
@@ -835,7 +967,7 @@ export function NewDebrief({
     );
   } else if (step === 2) {
     primary = (
-      <button className={primaryButton} onClick={() => (sheet && !addingSheet ? setStep(3) : setError("Choose an evaluation sheet, or add yours first."))} disabled={busy || !sheet || addingSheet}>
+      <button className={primaryButton} onClick={() => (composed && !adding ? setStep(3) : setError("Choose a template, or add yours first."))} disabled={busy || !composed || !!adding}>
         Continue
       </button>
     );
@@ -858,7 +990,7 @@ export function NewDebrief({
     <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
       <aside className="lg:sticky lg:top-24 lg:self-start">
         <p className="mb-4 hidden text-xs font-semibold uppercase tracking-wider text-slate-500 lg:block">New debrief</p>
-        <StepRail step={step} values={[role?.title ?? null, sheet?.name ?? null, candidate || null, null]} onGo={setStep} />
+        <StepRail step={step} values={[role?.title ?? null, composed?.name ?? null, candidate || null, null]} onGo={setStep} />
         <StepBar step={step} />
       </aside>
 

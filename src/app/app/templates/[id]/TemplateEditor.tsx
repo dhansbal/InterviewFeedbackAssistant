@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/components/pending";
 import { useState } from "react";
 import { ActionBar, Card, ErrorNote, inputClass, primaryButton } from "@/components/ui";
+import { SKILLS_SECTION } from "@/lib/library";
 import type { TemplateField, TemplateStructure } from "@/lib/types";
 
 const TYPE_LABELS: Record<TemplateField["type"], string> = {
@@ -50,7 +51,7 @@ export function TemplateEditor({
     setSections(tpl.sections.map((s, i) => (i !== si ? s : { ...s, fields: s.fields.map((f, j) => (j === fi ? { ...f, ...patch } : f)) })));
   const removeField = (si: number, fi: number) =>
     setSections(
-      tpl.sections.map((s, i) => (i !== si ? s : { ...s, fields: s.fields.filter((_, j) => j !== fi) })).filter((s) => s.fields.length > 0),
+      tpl.sections.map((s, i) => (i !== si ? s : { ...s, fields: s.fields.filter((_, j) => j !== fi) })).filter((s) => s.fields.length > 0 || s.title === SKILLS_SECTION),
     );
   const addField = (si: number) =>
     setSections(
@@ -97,6 +98,9 @@ export function TemplateEditor({
                 onChange={(e) => setSections(tpl.sections.map((s, i) => (i === si ? { ...s, title: e.target.value } : s)))}
               />
             </div>
+            {section.title === SKILLS_SECTION && section.fields.length === 0 && (
+              <p className="px-5 py-4 text-sm text-slate-500 md:px-6">The skills you pick in each debrief are rated here.</p>
+            )}
             <ul className="divide-y divide-slate-100">
               {section.fields.map((field, fi) => (
                 <li key={field.id} className="px-5 py-4 md:px-6">
@@ -121,7 +125,7 @@ export function TemplateEditor({
                                 type: t,
                                 options:
                                   t === "recommendation" && field.options.length === 0
-                                    ? ["Strong hire", "Hire", "No hire", "Strong no hire"]
+                                    ? ["Recommended", "Rejected"]
                                     : field.options,
                               })
                             }

@@ -27,12 +27,14 @@ export default async function ConfirmTemplatePage({
       <BackLink href={next ?? (role ? `/app/roles/${role}` : "/app/sheets")}>{next === "/app/sheets" ? "Evaluation sheets" : next ? "Back to your debrief" : role ? "Back to role" : "Evaluation sheets"}</BackLink>
       {!tpl.confirmed && <Stepper step={2} />}
       <PageHeader
-        title={tpl.confirmed ? "Edit evaluation sheet" : "Check your evaluation sheet"}
+        title={tpl.source === "skills" ? "Edit skills" : tpl.confirmed ? "Edit evaluation template" : "Check your evaluation template"}
         description={
-          tpl.source === "upload"
+          tpl.source === "skills"
+            ? "The skills rated in the Skills and rating section of the template. Add, rename or remove skills."
+            : tpl.source === "upload"
             ? "Here's what we read from your file. Fix anything we got wrong; it's saved for next time."
             : tpl.source === "library"
-              ? "A ready-made evaluation sheet. Edit the criteria to match how you hire."
+              ? "A ready-made evaluation template. Edit the fields to match how you hire."
               : "We suggested these criteria from the job description. Edit them to match how you hire."
         }
       />

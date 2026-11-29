@@ -124,11 +124,15 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
   const recommendationEditor = (
     <label className="block">
       <span className="text-sm font-semibold text-ink">Overall recommendation</span>
-      <input
+      <select
         className={`${inputClass} mt-2 py-2.5`}
         value={result.recommendation}
         onChange={(e) => setResult({ ...result, recommendation: e.target.value })}
-      />
+      >
+        {!["Recommended", "Rejected"].includes(result.recommendation) && <option value={result.recommendation}>{result.recommendation || "Choose…"}</option>}
+        <option>Recommended</option>
+        <option>Rejected</option>
+      </select>
     </label>
   );
 

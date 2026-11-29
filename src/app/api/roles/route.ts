@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readJobDescription, readTemplate, templateFromJobDescription } from "@/lib/ai";
+import { readJobDescription, readTemplate, skillsFromJobDescription } from "@/lib/ai";
 import { fail, handleError } from "@/lib/http";
 import { getUser } from "@/lib/supabase/server";
 import { readInput } from "@/lib/uploads";
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
         }
       } else {
         if (!jdText) return fail("Add a job description so we can suggest criteria.");
-        structure = await templateFromJobDescription(title, jdText);
+        structure = await skillsFromJobDescription(title, jdText);
       }
       const { data: tpl, error } = await supabase
         .from("templates")

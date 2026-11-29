@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import OpenAI, { toFile } from "openai";
 import * as z from "zod";
+import { SCALE, SKILLS_SECTION } from "./library";
 import {
   FilledSheet,
   TemplateStructure,
@@ -103,8 +104,8 @@ export async function readTemplate(input: UploadedInput): Promise<TemplateStruct
       "You turn an interview evaluation sheet into structured data.",
       "Keep the sheet's own section names, field labels, and wording. Do not invent fields that are not on the sheet.",
       "Field types: 'rating' for anything scored on a scale; 'text' for free-text boxes (comments, strengths, concerns);",
-      "'yes_no' for tick boxes or yes/no questions; 'recommendation' for the overall hire decision, with its options.",
-      "If the sheet shows a rating scale, use it; otherwise use 1 to 4.",
+      "'yes_no' for tick boxes or yes/no questions; 'recommendation' for the final decision, with options ['Recommended', 'Rejected'].",
+      "If the sheet shows a rating scale, use it; otherwise use 1 to 5.",
       "Field ids are short snake_case versions of the label, unique within the sheet.",
       "If the input is not an evaluation sheet, return one section titled 'Not an evaluation sheet' with no fields.",
     ].join(" "),
@@ -114,26 +115,22 @@ export async function readTemplate(input: UploadedInput): Promise<TemplateStruct
   });
 }
 
-/** Builds a simple template from a job description when the user has no sheet of their own. */
-export async function templateFromJobDescription(
-  roleTitle: string,
-  jdText: string,
-): Promise<TemplateStructure> {
-  return ask({
+/** Suggests the skills to rate for a role, from its job description. */
+export async function skillsFromJobDescription(roleTitle: string, jdText: string): Promise<TemplateStructure> {
+  const out = await ask({
     system: [
-      "You design interview evaluation sheets.",
-      "From the job description, choose 4 to 6 criteria a panel interviewer can assess in one interview.",
-      "Put them in one section titled 'Criteria' as rating fields on a 1 to 4 scale with labels",
-      "['Not shown', 'Some evidence', 'Strong', 'Exceptional'], each with one line of guidance on what good looks like.",
-      "Add a second section titled 'Overall' with a text field 'Strengths', a text field 'Concerns',",
-      "and a recommendation field with options ['Strong hire', 'Hire', 'No hire', 'Strong no hire'].",
+      "You pick the skills an interview panel should rate for a role.",
+      "From the job description, choose 4 to 6 skills a panel interviewer can assess in one interview:",
+      "technologies, tools or role-specific abilities, not generic traits like communication or attitude.",
+      `Return one section titled '${SKILLS_SECTION}' with one rating field per skill, each with one line of guidance on what good looks like.`,
+      "Name the sheet after the role.",
     ].join(" "),
-    content: [
-      { type: "text", text: `Role: ${roleTitle}\n\nJob description:\n${jdText || "(none given)"}` },
-    ],
+    content: [{ type: "text", text: `Role: ${roleTitle}\n\nJob description:\n${jdText || "(none given)"}` }],
     schema: TemplateStructure,
     effort: "low",
   });
+  const fields = out.sections.flatMap((s) => s.fields).map((f) => ({ ...f, type: "rating" as const, options: [] }));
+  return { name: `${roleTitle} skills`, scale: SCALE, sections: [{ title: SKILLS_SECTION, fields }] };
 }
 
 /** Fills the template from the interviewer's notes, then checks every quote. */
@@ -150,6 +147,7 @@ export async function fillSheet(
       "For each answer, give 1 to 3 evidence quotes copied word for word from the notes (a few words to one sentence each).",
       "If the notes say nothing about a field, set assessed to false, leave the answer null and evidence empty. Do not guess.",
       "Ratings must be whole numbers on the template's scale. Use the template's own options for recommendation fields.",
+      "The overall recommendation is exactly 'Recommended' or 'Rejected', following what the interviewer said.",
       "Text answers are short and written as the interviewer would write them.",
       "The summary covers strengths, concerns, and what the next interviewer should probe.",
     ].join(" "),
