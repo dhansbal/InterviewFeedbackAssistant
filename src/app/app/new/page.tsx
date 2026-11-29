@@ -26,7 +26,7 @@ export default async function NewDebriefPage({
   });
 
   return (
-    <Page width="medium">
+    <Page width="wide">
       <BackLink href="/app">Evaluations</BackLink>
       <NewDebrief
         initialRoles={(roles ?? []) as RoleOption[]}

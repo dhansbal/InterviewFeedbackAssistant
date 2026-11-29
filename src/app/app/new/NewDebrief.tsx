@@ -1,25 +1,32 @@
 "use client";
 
 import {
+  ArrowLeft,
   Briefcase,
   Check,
   ChevronDown,
+  ClipboardList,
   FileText,
   Keyboard,
   LoaderCircle,
+  MapPin,
   Mic,
   Pencil,
   Plus,
   RotateCcw,
+  Search,
   Sparkles,
   Upload,
+  UserRound,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FileOrText } from "@/components/FileOrText";
 import { startNavProgress } from "@/components/pending";
-import { ActionBar, Card, ErrorNote, Tag, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { roleMeta } from "@/lib/library";
 import { fileProblem } from "@/lib/limits";
 import type { TemplateStructure } from "@/lib/types";
 import { VoiceNote, clock } from "./VoiceNote";
@@ -28,11 +35,17 @@ export type RoleOption = { id: string; title: string; jd_text: string; template_
 export type SheetOption = { id: string; name: string; structure: TemplateStructure };
 
 type Step = 1 | 2 | 3 | 4;
-const STEPS = ["Role", "Evaluation sheet", "Notes", "Evaluation"];
 const MIN_WORDS = 12;
-const NEW = "new";
+
+const STEPS: { label: string; hint: string }[] = [
+  { label: "Role", hint: "Job and job description" },
+  { label: "Evaluation sheet", hint: "The scorecard to fill" },
+  { label: "Interview notes", hint: "Record or type, then check" },
+  { label: "Evaluation", hint: "Filled and ready to review" },
+];
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+const fieldCount = (s: TemplateStructure) => s.sections.reduce((n, sec) => n + sec.fields.length, 0);
 
 async function send(url: string, init: RequestInit) {
   const res = await fetch(url, init);
@@ -41,99 +54,159 @@ async function send(url: string, init: RequestInit) {
   return data;
 }
 
-function Stepper({ step, onBack }: { step: Step; onBack: (s: Step) => void }) {
+/* ---------- Building blocks ---------- */
+
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-xl border border-slate-200 bg-white ${className}`}>{children}</div>;
+}
+
+function PanelHeader({ title, actions, sub }: { title: ReactNode; actions?: ReactNode; sub?: ReactNode }) {
   return (
-    <ol className="flex items-center gap-1.5 text-sm sm:gap-2" aria-label="Progress">
-      {STEPS.map((label, i) => {
-        const n = (i + 1) as Step;
-        const done = n < step;
-        const current = n === step;
-        const dot = (
-          <span
-            className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-              done ? "bg-blue-600 text-white" : current ? "bg-blue-100 text-blue-700 ring-2 ring-blue-600" : "bg-slate-100 text-slate-500"
-            }`}
-          >
-            {done ? <Check className="size-3.5" aria-hidden /> : n}
-          </span>
-        );
-        return (
-          <li key={label} className="flex items-center gap-1.5 sm:gap-2" aria-current={current ? "step" : undefined}>
-            {done && step < 4 ? (
-              <button type="button" onClick={() => onBack(n)} className="flex items-center gap-1.5 rounded-lg hover:text-blue-700">
-                {dot}
-                <span className="hidden text-slate-600 sm:inline">{label}</span>
-              </button>
-            ) : (
-              <>
-                {dot}
-                <span className={`${current ? "font-semibold text-ink" : "hidden text-slate-500 sm:inline"}`}>{label}</span>
-              </>
-            )}
-            {n < STEPS.length && <span className="h-px w-4 bg-slate-300 sm:w-8" aria-hidden />}
-          </li>
-        );
-      })}
-    </ol>
+    <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 md:px-5">
+      <div className="min-w-0">
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        {sub && <p className="text-xs text-slate-500">{sub}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    </div>
   );
 }
 
-/** A selectable row in a list of roles or sheets. */
-function Choice({
-  checked,
-  onSelect,
-  icon,
-  title,
-  meta,
-  name,
-}: {
-  checked: boolean;
-  onSelect: () => void;
-  icon: ReactNode;
-  title: string;
-  meta?: ReactNode;
-  name: string;
-}) {
+const linkButton = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-accent hover:bg-accent-soft";
+
+/** Vertical progress rail with what's been chosen so far. */
+function StepRail({ step, values, onGo }: { step: Step; values: (string | null)[]; onGo: (s: Step) => void }) {
   return (
-    <label
-      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition ${
-        checked ? "border-blue-500 bg-blue-50/60 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-slate-300"
-      }`}
-    >
-      <input type="radio" name={name} className="sr-only" checked={checked} onChange={onSelect} />
-      <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${checked ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}
-      >
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-ink">{title}</span>
-        {meta && <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">{meta}</span>}
-      </span>
-      <span
-        className={`size-5 shrink-0 rounded-full border-2 ${checked ? "border-blue-600 bg-blue-600 ring-2 ring-inset ring-white" : "border-slate-300"}`}
-        aria-hidden
-      />
-    </label>
+    <nav aria-label="Progress" className="hidden lg:block">
+      <ol className="relative space-y-1">
+        {STEPS.map((s, i) => {
+          const n = (i + 1) as Step;
+          const done = n < step;
+          const current = n === step;
+          const clickable = done && step < 4;
+          const body = (
+            <>
+              <span
+                className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                  done ? "bg-accent text-white" : current ? "border-2 border-accent bg-white text-accent" : "border border-slate-300 bg-white text-slate-500"
+                }`}
+              >
+                {done ? <Check className="size-4" aria-hidden /> : n}
+              </span>
+              <span className="min-w-0 pt-0.5 text-left">
+                <span className={`block text-sm font-semibold ${current || done ? "text-ink" : "text-slate-500"}`}>{s.label}</span>
+                <span className="block truncate text-xs text-slate-500">{done && values[i] ? values[i] : s.hint}</span>
+              </span>
+            </>
+          );
+          return (
+            <li key={s.label} className="relative" aria-current={current ? "step" : undefined}>
+              {n < STEPS.length && <span className="absolute left-[13px] top-9 h-[calc(100%-1.75rem)] w-px bg-slate-200" aria-hidden />}
+              {clickable ? (
+                <button type="button" onClick={() => onGo(n)} className="flex w-full gap-3 rounded-lg p-2 hover:bg-white">
+                  {body}
+                </button>
+              ) : (
+                <div className={`flex gap-3 rounded-lg p-2 ${current ? "bg-white shadow-[0_1px_2px_rgba(15,27,45,0.06)] ring-1 ring-slate-200" : ""}`}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
-/** The sheet's sections and fields at a glance. */
-function SheetPreview({ sheet }: { sheet: TemplateStructure }) {
+/** Phone: one line of progress instead of the rail. */
+function StepBar({ step }: { step: Step }) {
+  return (
+    <div className="lg:hidden">
+      <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+        <span>
+          Step {step} of {STEPS.length}
+        </span>
+        <span className="text-ink">{STEPS[step - 1].label}</span>
+      </div>
+      <div className="mt-2 grid grid-cols-4 gap-1">
+        {STEPS.map((s, i) => (
+          <span key={s.label} className={`h-1 rounded-full ${i < step ? "bg-accent" : "bg-slate-200"}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Job description with its headings and bullets laid out. */
+function JdView({ text }: { text: string }) {
+  const lines = text.split("\n");
+  const blocks: ReactNode[] = [];
+  let list: string[] = [];
+  const flush = (key: number) => {
+    if (list.length) {
+      blocks.push(
+        <ul key={`l${key}`} className="mt-1.5 list-disc space-y-1 pl-5 marker:text-slate-400">
+          {list.map((l, i) => (
+            <li key={i}>{l}</li>
+          ))}
+        </ul>,
+      );
+      list = [];
+    }
+  };
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (/^[-•*]\s+/.test(line)) return list.push(line.replace(/^[-•*]\s+/, ""));
+    flush(i);
+    if (!line) return;
+    const isHeading = line.length < 40 && !/[.,;:]$/.test(line) && i > 0 && lines[i + 1]?.trim().match(/^[-•*]|^[A-Z]/) && !line.includes("·");
+    if (i === 0) return;
+    if (line.includes(" · ")) return;
+    blocks.push(
+      isHeading ? (
+        <h4 key={i} className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500 first:mt-0">
+          {line}
+        </h4>
+      ) : (
+        <p key={i} className="mt-1.5">
+          {line}
+        </p>
+      ),
+    );
+  });
+  flush(lines.length);
+  return <div className="text-sm leading-relaxed text-slate-700">{blocks}</div>;
+}
+
+const TYPE_LABEL: Record<string, string> = { rating: "Rating", text: "Text", yes_no: "Yes / no", recommendation: "Decision" };
+
+/** The scorecard laid out as a document: sections, criteria, type and guidance. */
+function ScorecardPreview({ sheet }: { sheet: TemplateStructure }) {
   const { min, max, labels } = sheet.scale;
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-slate-500">
-        Rating scale {min} to {max}
-        {labels.length ? `: ${labels.join(", ")}` : ""}
-      </p>
-      {sheet.sections.map((s) => (
-        <div key={s.title}>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{s.title}</p>
-          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+    <div>
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-3 text-xs text-slate-500 md:px-5">
+        <span className="font-medium text-slate-700">Rating scale</span>
+        {Array.from({ length: max - min + 1 }, (_, i) => (
+          <span key={i} className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">
+            {min + i}
+            {labels[i] ? ` · ${labels[i]}` : ""}
+          </span>
+        ))}
+      </div>
+      {sheet.sections.map((s, si) => (
+        <div key={s.title} className="border-b border-slate-100 last:border-0">
+          <div className="flex items-center gap-2 bg-slate-50 px-4 py-2 md:px-5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">{s.title}</span>
+            {si === 0 && /role/i.test(s.title) && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">Changes by role</span>}
+          </div>
+          <ul className="divide-y divide-slate-100">
             {s.fields.map((f) => (
-              <li key={f.id} className="rounded-lg bg-white px-2.5 py-1 text-sm text-slate-700 ring-1 ring-inset ring-slate-200">
-                {f.label}
+              <li key={f.id} className="flex items-start gap-3 px-4 py-2.5 md:px-5">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-ink">{f.label}</span>
+                  {f.guidance && <span className="block text-xs text-slate-500">{f.guidance}</span>}
+                </span>
+                <span className="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">{TYPE_LABEL[f.type]}</span>
               </li>
             ))}
           </ul>
@@ -145,7 +218,7 @@ function SheetPreview({ sheet }: { sheet: TemplateStructure }) {
 
 function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; icon: ReactNode }[] }) {
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
+    <div className="inline-grid w-full grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 sm:w-auto" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -153,8 +226,8 @@ function Segmented<T extends string>({ value, onChange, options }: { value: T; o
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
-            value === o.value ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"
+          className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition ${
+            value === o.value ? "bg-white text-ink shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:text-ink"
           }`}
         >
           {o.icon} {o.label}
@@ -163,6 +236,17 @@ function Segmented<T extends string>({ value, onChange, options }: { value: T; o
     </div>
   );
 }
+
+function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <label className="relative block">
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+      <input className={`${inputClass} !py-2 pl-9 text-sm`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+    </label>
+  );
+}
+
+/* ---------- The flow ---------- */
 
 export function NewDebrief({
   initialRoles,
@@ -186,7 +270,9 @@ export function NewDebrief({
   const [step, setStep] = useState<Step>(preRole ? (preSheet ? 3 : 2) : 1);
 
   // Step 1: role and job description
-  const [roleId, setRoleId] = useState<string>(addRole ? NEW : preRole?.id ?? initialRoles[0]?.id ?? NEW);
+  const [roleId, setRoleId] = useState<string | null>(preRole?.id ?? initialRoles[0]?.id ?? null);
+  const [creatingRole, setCreatingRole] = useState(addRole || initialRoles.length === 0);
+  const [roleQuery, setRoleQuery] = useState("");
   const [title, setTitle] = useState("");
   const [jdFile, setJdFile] = useState<File | null>(null);
   const [jdText, setJdText] = useState("");
@@ -194,7 +280,9 @@ export function NewDebrief({
   const [jdOpen, setJdOpen] = useState(false);
 
   // Step 2: evaluation sheet
-  const [sheetId, setSheetId] = useState<string>(preSheet?.id ?? preRole?.template_id ?? initialSheets[0]?.id ?? NEW);
+  const [sheetId, setSheetId] = useState<string | null>(preSheet?.id ?? preRole?.template_id ?? initialSheets[0]?.id ?? null);
+  const [addingSheet, setAddingSheet] = useState(initialSheets.length === 0);
+  const [sheetQuery, setSheetQuery] = useState("");
   const [sheetMode, setSheetMode] = useState<"upload" | "suggest">("upload");
   const [tplFile, setTplFile] = useState<File | null>(null);
   const [tplText, setTplText] = useState("");
@@ -212,24 +300,29 @@ export function NewDebrief({
 
   const role = roles.find((r) => r.id === roleId) ?? null;
   const sheet = sheets.find((s) => s.id === sheetId) ?? null;
-  const needsJd = role !== null && (!role.jd_text.trim() || replaceJd);
+  const needsJd = !creatingRole && role !== null && (!role.jd_text.trim() || replaceJd);
 
   useEffect(() => {
     setError(null);
     window.scrollTo({ top: 0 });
   }, [step]);
 
-  const criteria = useMemo(() => {
-    const fields = sheet?.structure.sections.flatMap((s) => s.fields) ?? [];
-    const rated = fields.filter((f) => f.type === "rating");
-    return rated.length ? rated : fields;
-  }, [sheet]);
+  const visibleRoles = useMemo(() => {
+    const q = roleQuery.trim().toLowerCase();
+    return roles.filter((r) => !q || r.title.toLowerCase().includes(q) || roleMeta.get(r.title)?.department.toLowerCase().includes(q));
+  }, [roles, roleQuery]);
+
+  const visibleSheets = useMemo(() => {
+    const q = sheetQuery.trim().toLowerCase();
+    const list = sheets.filter((s) => !q || s.name.toLowerCase().includes(q));
+    // The role's own sheet first.
+    return list.sort((a, b) => Number(b.id === role?.template_id) - Number(a.id === role?.template_id));
+  }, [sheets, sheetQuery, role]);
+
+  const guide = useMemo(() => sheet?.structure.sections.filter((s) => s.fields.some((f) => f.type === "rating")) ?? [], [sheet]);
 
   function jdForm(): FormData | string {
-    if (jdFile) {
-      const problem = fileProblem(jdFile);
-      if (problem) return `${jdFile.name}: ${problem}`;
-    }
+    if (jdFile && fileProblem(jdFile)) return `${jdFile.name}: ${fileProblem(jdFile)}`;
     if (!jdFile && !jdText.trim()) return "Upload the job description, or paste its text.";
     const form = new FormData();
     if (jdFile) form.set("jd_file", jdFile);
@@ -238,7 +331,8 @@ export function NewDebrief({
   }
 
   function goToSheet(r: RoleOption) {
-    setSheetId((cur) => (r.template_id && sheets.some((s) => s.id === r.template_id) ? r.template_id : sheets.some((s) => s.id === cur) ? cur : sheets[0]?.id ?? NEW));
+    setSheetId((cur) => (r.template_id && sheets.some((s) => s.id === r.template_id) ? r.template_id : cur && sheets.some((s) => s.id === cur) ? cur : sheets[0]?.id ?? null));
+    setAddingSheet(sheets.length === 0);
     setJdFile(null);
     setJdText("");
     setReplaceJd(false);
@@ -247,8 +341,8 @@ export function NewDebrief({
 
   async function continueFromRole() {
     setError(null);
-    if (roleId === NEW) {
-      if (!title.trim()) return setError("Add a role title.");
+    if (creatingRole) {
+      if (!title.trim()) return setError("Add a job title.");
       const form = jdForm();
       if (typeof form === "string") return setError(form);
       form.set("title", title.trim());
@@ -259,6 +353,7 @@ export function NewDebrief({
         const created: RoleOption = { id: data.roleId, title: title.trim(), jd_text: data.jdText ?? "", template_id: null };
         setRoles((rs) => [...rs, created]);
         setRoleId(created.id);
+        setCreatingRole(false);
         setTitle("");
         goToSheet(created);
       } catch (e) {
@@ -268,7 +363,7 @@ export function NewDebrief({
       }
       return;
     }
-    if (!role) return setError("Pick a role.");
+    if (!role) return setError("Select a role.");
     if (!needsJd) return goToSheet(role);
 
     const form = jdForm();
@@ -295,7 +390,7 @@ export function NewDebrief({
       if (!tplFile && !tplText.trim()) return setError("Upload your evaluation sheet, or paste its text.");
       if (tplFile) form.set("tpl_file", tplFile);
       else form.set("tpl_text", tplText);
-    } else {
+    } else if (roleId) {
       form.set("role_id", roleId);
     }
     setBusy(true);
@@ -303,6 +398,7 @@ export function NewDebrief({
       const { template } = await send("/api/templates", { method: "POST", body: form });
       setSheets((ss) => [...ss, template as SheetOption]);
       setSheetId(template.id);
+      setAddingSheet(false);
       setTplFile(null);
       setTplText("");
     } catch (e) {
@@ -331,8 +427,8 @@ export function NewDebrief({
   async function fill() {
     setError(null);
     if (!candidate.trim()) return setError("Add the candidate's name.");
-    if (words(notes) < MIN_WORDS) return setError("Your notes are too short to fill the sheet. Add a line for each criterion you assessed.");
-    if (!role || !sheet) return setError("Pick a role and an evaluation sheet first.");
+    if (words(notes) < MIN_WORDS) return setError("Your notes are too short to fill the evaluation sheet. Add a line for each criterion you assessed.");
+    if (!role || !sheet) return setError("Select a role and an evaluation sheet first.");
 
     setStep(4);
     setFillStep(0);
@@ -354,202 +450,238 @@ export function NewDebrief({
     }
   }
 
-  const backToSheet = `/app/new?role=${roleId}&template=${sheetId}`;
+  const backToSheet = `/app/new?role=${roleId ?? ""}&template=${sheetId ?? ""}`;
+  const meta = role ? roleMeta.get(role.title) : undefined;
 
-  /* ---------- Step 4: filling ---------- */
-  if (step === 4) {
-    const labels = ["Filling the evaluation sheet from your notes", "Checking every quote against your notes"];
-    return (
-      <div className="space-y-6">
-        <Stepper step={4} onBack={() => {}} />
-        <Card className="flex flex-col items-center py-12 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent">
-            <LoaderCircle className="size-7 animate-spin" aria-hidden />
-          </span>
-          <h1 className="mt-5 text-xl font-semibold text-ink">Filling the evaluation for {candidate}</h1>
-          <p className="mt-1 text-sm text-slate-500">Usually 15 to 40 seconds. Keep this page open.</p>
-          <ol className="mt-6 w-full max-w-xs space-y-3 text-left" aria-live="polite">
-            {labels.map((l, i) => (
-              <li key={l} className={`flex items-center gap-3 text-sm ${i <= fillStep ? "text-ink" : "text-slate-400"}`}>
-                <span className={`flex size-6 items-center justify-center rounded-full ${i < fillStep ? "bg-emerald-500 text-white" : i === fillStep ? "bg-blue-100 text-blue-600" : "bg-slate-100"}`}>
-                  {i < fillStep ? <Check className="size-3.5" aria-hidden /> : i === fillStep ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : null}
-                </span>
-                {l}
-              </li>
-            ))}
-          </ol>
-        </Card>
+  /* ---------- Step bodies ---------- */
+
+  const roleStep = creatingRole ? (
+    <Panel>
+      <PanelHeader
+        title="Add a role"
+        sub="Job title and job description"
+        actions={
+          roles.length > 0 && (
+            <button type="button" className={linkButton} onClick={() => setCreatingRole(false)}>
+              <X className="size-4" aria-hidden /> Cancel
+            </button>
+          )
+        }
+      />
+      <div className="space-y-5 p-4 md:p-5">
+        <label className="block">
+          <span className="text-sm font-medium text-slate-700">Job title</span>
+          <input className={`${inputClass} mt-1.5`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Senior Backend Engineer" maxLength={120} />
+        </label>
+        <FileOrText label="Job description" hint="Job posting as a PDF, screenshot or text" file={jdFile} setFile={setJdFile} text={jdText} setText={setJdText} />
       </div>
-    );
-  }
-
-  /* ---------- Shared header ---------- */
-  const heading = {
-    1: ["Which role is this for?", "Pick a role and its job description loads with it."],
-    2: ["Which evaluation sheet?", "Use a saved evaluation sheet, or add your company's own."],
-    3: ["Your interview notes", "Record a voice note or type. You'll check the text before anything is filled."],
-  }[step];
-
-  const context = step > 1 && (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      {role && (
-        <button type="button" onClick={() => setStep(1)} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-slate-700 ring-1 ring-inset ring-slate-200 hover:ring-blue-300">
-          <Briefcase className="size-3.5 shrink-0 text-blue-600" aria-hidden /> <span className="truncate">{role.title}</span>
-        </button>
-      )}
-      {step > 2 && sheet && (
-        <button type="button" onClick={() => setStep(2)} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-slate-700 ring-1 ring-inset ring-slate-200 hover:ring-blue-300">
-          <FileText className="size-3.5 shrink-0 text-blue-600" aria-hidden /> <span className="truncate">{sheet.name}</span>
-        </button>
-      )}
-    </div>
-  );
-
-  /* ---------- Step 1: role ---------- */
-  const roleStep = (
-    <>
-      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Role">
-          {roles.map((r) => (
-            <Choice
-              key={r.id}
-              name="role"
-              checked={roleId === r.id}
-              onSelect={() => {
-                setRoleId(r.id);
-                setReplaceJd(false);
-                setJdOpen(false);
-              }}
-              icon={<Briefcase className="size-4" aria-hidden />}
-              title={r.title}
-              meta={r.jd_text.trim() ? <span className="text-emerald-700">Job description ready</span> : <span className="text-amber-700">No job description yet</span>}
-            />
-          ))}
-          <Choice
-            name="role"
-            checked={roleId === NEW}
-            onSelect={() => setRoleId(NEW)}
-            icon={<Plus className="size-4" aria-hidden />}
-            title="Add a new role"
-            meta="Title and job description"
-          />
-      </div>
-
-      {roleId === NEW ? (
-        <Card className="space-y-5">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-700">Role title</span>
-            <input className={`${inputClass} mt-1.5`} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Backend Engineer" maxLength={120} />
-          </label>
-          <FileOrText label="Job description" hint="Job ad as a PDF, screenshot or text" file={jdFile} setFile={setJdFile} text={jdText} setText={setJdText} />
-        </Card>
-      ) : (
-        role && (
-          <Card>
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-semibold text-ink">Job description</h2>
-              {role.jd_text.trim() && (
-                <button type="button" onClick={() => setReplaceJd(!replaceJd)} className="text-sm font-medium text-blue-600 hover:underline">
-                  {replaceJd ? "Keep the current one" : "Replace"}
+    </Panel>
+  ) : (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <Panel className="overflow-hidden">
+        <PanelHeader
+          title="Open roles"
+          sub={`${roles.length} roles`}
+          actions={
+            <button type="button" className={linkButton} onClick={() => setCreatingRole(true)}>
+              <Plus className="size-4" aria-hidden /> Add role
+            </button>
+          }
+        />
+        <div className="border-b border-slate-100 p-3">
+          <SearchBox value={roleQuery} onChange={setRoleQuery} placeholder="Search roles or departments" />
+        </div>
+        <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto" role="radiogroup" aria-label="Role">
+          {visibleRoles.map((r) => {
+            const m = roleMeta.get(r.title);
+            const on = r.id === roleId;
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => {
+                    setRoleId(r.id);
+                    setReplaceJd(false);
+                    setJdOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 border-l-2 px-4 py-3 text-left transition ${on ? "border-accent bg-accent-soft/60" : "border-transparent hover:bg-slate-50"}`}
+                >
+                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-accent text-white" : "bg-slate-100 text-slate-500"}`}>
+                    <Briefcase className="size-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{r.title}</span>
+                    <span className="block truncate text-xs text-slate-500">
+                      {m ? `${m.department} · ${m.location}` : r.jd_text.trim() ? "Job description added" : "No job description yet"}
+                    </span>
+                  </span>
+                  {!r.jd_text.trim() && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200">JD missing</span>}
                 </button>
-              )}
+              </li>
+            );
+          })}
+          {visibleRoles.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">No roles match &ldquo;{roleQuery}&rdquo;.</li>}
+        </ul>
+      </Panel>
+
+      {role && (
+        <Panel className="overflow-hidden">
+          <PanelHeader
+            title="Job description"
+            sub={role.title}
+            actions={
+              role.jd_text.trim() && (
+                <button type="button" className={linkButton} onClick={() => setReplaceJd(!replaceJd)}>
+                  {replaceJd ? "Keep current" : (<><Upload className="size-4" aria-hidden /> Replace</>)}
+                </button>
+              )
+            }
+          />
+          {meta && !needsJd && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-slate-100 px-4 py-2.5 text-xs text-slate-600 md:px-5">
+              <span className="inline-flex items-center gap-1"><Briefcase className="size-3.5 text-slate-400" aria-hidden /> {meta.department}</span>
+              <span className="inline-flex items-center gap-1"><UserRound className="size-3.5 text-slate-400" aria-hidden /> {meta.level}</span>
+              <span className="inline-flex items-center gap-1"><MapPin className="size-3.5 text-slate-400" aria-hidden /> {meta.location}</span>
             </div>
+          )}
+          <div className="p-4 md:p-5">
             {needsJd ? (
-              <div className="mt-3">
-                {!role.jd_text.trim() && <p className="mb-3 text-sm text-amber-700">This role has no job description yet. Upload it or paste the text.</p>}
-                <FileOrText label="Job description" hint="Job ad as a PDF, screenshot or text" file={jdFile} setFile={setJdFile} text={jdText} setText={setJdText} />
-              </div>
+              <>
+                {!role.jd_text.trim() && <p className="mb-3 text-sm text-amber-700">This role has no job description yet. Add it so the evaluation has context.</p>}
+                <FileOrText label="Job description" hint="Job posting as a PDF, screenshot or text" file={jdFile} setFile={setJdFile} text={jdText} setText={setJdText} />
+              </>
             ) : (
-              <div className="relative mt-3">
-                <p className={`whitespace-pre-wrap text-sm leading-relaxed text-slate-600 ${jdOpen ? "" : "max-h-32 overflow-hidden"}`}>{role.jd_text}</p>
-                {!jdOpen && role.jd_text.length > 300 && (
-                  <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-white pt-10">
-                    <button type="button" onClick={() => setJdOpen(true)} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-sm font-medium text-blue-600 ring-1 ring-inset ring-slate-200">
-                      Show all <ChevronDown className="size-4" aria-hidden />
+              <div className="relative">
+                <div className={jdOpen ? "" : "max-h-72 overflow-hidden"}>
+                  <JdView text={role.jd_text} />
+                </div>
+                {!jdOpen && role.jd_text.length > 500 && (
+                  <div className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-white via-white/90 pt-12">
+                    <button type="button" onClick={() => setJdOpen(true)} className={`${secondaryButton} !py-1.5`}>
+                      Show full description <ChevronDown className="size-4" aria-hidden />
                     </button>
                   </div>
                 )}
               </div>
             )}
-          </Card>
-        )
+          </div>
+        </Panel>
       )}
-    </>
+    </div>
   );
 
-  /* ---------- Step 2: sheet ---------- */
   const sheetStep = (
-    <>
-      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Evaluation sheet">
-          {sheets.map((s) => {
-            const count = s.structure.sections.reduce((n, sec) => n + sec.fields.length, 0);
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+      <Panel className="overflow-hidden">
+        <PanelHeader
+          title="Evaluation sheets"
+          sub={`${sheets.length} available`}
+          actions={
+            !addingSheet && (
+              <button type="button" className={linkButton} onClick={() => setAddingSheet(true)}>
+                <Plus className="size-4" aria-hidden /> Add evaluation sheet
+              </button>
+            )
+          }
+        />
+        <div className="border-b border-slate-100 p-3">
+          <SearchBox value={sheetQuery} onChange={setSheetQuery} placeholder="Search evaluation sheets" />
+        </div>
+        <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto" role="radiogroup" aria-label="Evaluation sheet">
+          {visibleSheets.map((s) => {
+            const on = s.id === sheetId && !addingSheet;
             return (
-              <Choice
-                key={s.id}
-                name="sheet"
-                checked={sheetId === s.id}
-                onSelect={() => setSheetId(s.id)}
-                icon={<FileText className="size-4" aria-hidden />}
-                title={s.name}
-                meta={
-                  <>
-                    <span>{count} fields</span>
-                    {role?.template_id === s.id && <Tag tone="indigo" className="!px-2 !py-0.5">Used for this role</Tag>}
-                  </>
-                }
-              />
+              <li key={s.id}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => {
+                    setSheetId(s.id);
+                    setAddingSheet(false);
+                  }}
+                  className={`flex w-full items-center gap-3 border-l-2 px-4 py-3 text-left transition ${on ? "border-accent bg-accent-soft/60" : "border-transparent hover:bg-slate-50"}`}
+                >
+                  <FileText className={`size-4 shrink-0 ${on ? "text-accent" : "text-slate-400"}`} aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{s.name}</span>
+                    <span className="block text-xs text-slate-500">
+                      {fieldCount(s.structure)} criteria · {s.structure.sections.length} sections
+                    </span>
+                  </span>
+                  {role?.template_id === s.id && <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">Linked to role</span>}
+                </button>
+              </li>
             );
           })}
-          <Choice name="sheet" checked={sheetId === NEW} onSelect={() => setSheetId(NEW)} icon={<Plus className="size-4" aria-hidden />} title="Add evaluation sheet" meta="Upload yours, or get one from the JD" />
-      </div>
+        </ul>
+      </Panel>
 
-      {sheetId === NEW ? (
-        <Card className="space-y-4">
-          <Segmented
-            value={sheetMode}
-            onChange={setSheetMode}
-            options={[
-              { value: "upload", label: "Upload", icon: <Upload className="size-4" aria-hidden /> },
-              { value: "suggest", label: "From the JD", icon: <Sparkles className="size-4" aria-hidden /> },
-            ]}
+      {addingSheet ? (
+        <Panel>
+          <PanelHeader
+            title="Add evaluation sheet"
+            sub="Upload your company's form, or build one from the job description"
+            actions={
+              sheets.length > 0 && (
+                <button type="button" className={linkButton} onClick={() => setAddingSheet(false)}>
+                  <X className="size-4" aria-hidden /> Cancel
+                </button>
+              )
+            }
           />
-          {sheetMode === "upload" ? (
-            <FileOrText label="Your company's evaluation sheet" hint="PDF, screenshot or pasted text" file={tplFile} setFile={setTplFile} text={tplText} setText={setTplText} />
-          ) : (
-            <p className="text-sm text-slate-600">
-              We&apos;ll pick 4 to 6 criteria from the {role?.title ?? "role"} job description, plus strengths, concerns and a recommendation. You can edit them after.
-            </p>
-          )}
-          <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={addSheet} disabled={busy}>
-            {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-            {busy ? (sheetMode === "upload" ? "Reading your evaluation sheet… about 20 s" : "Suggesting criteria… about 20 s") : "Add evaluation sheet"}
-          </button>
-        </Card>
+          <div className="space-y-4 p-4 md:p-5">
+            <Segmented
+              value={sheetMode}
+              onChange={setSheetMode}
+              options={[
+                { value: "upload", label: "Upload", icon: <Upload className="size-4" aria-hidden /> },
+                { value: "suggest", label: "From the JD", icon: <Sparkles className="size-4" aria-hidden /> },
+              ]}
+            />
+            {sheetMode === "upload" ? (
+              <FileOrText label="Evaluation sheet" hint="PDF, screenshot or text" file={tplFile} setFile={setTplFile} text={tplText} setText={setTplText} />
+            ) : (
+              <p className="text-sm text-slate-600">
+                We&apos;ll pick 4 to 6 skills from the {role?.title ?? "role"} job description and add strengths, concerns and a recommendation. You can edit them afterwards.
+              </p>
+            )}
+            <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={addSheet} disabled={busy}>
+              {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />}
+              {busy ? (sheetMode === "upload" ? "Reading your evaluation sheet… about 20 s" : "Building from the JD… about 20 s") : "Add evaluation sheet"}
+            </button>
+          </div>
+        </Panel>
       ) : (
         sheet && (
-          <Card className="bg-slate-50/70">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="font-semibold text-ink">{sheet.name}</h2>
-              <Link href={`/app/templates/${sheet.id}?next=${encodeURIComponent(backToSheet)}`} className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline">
-                <Pencil className="size-3.5" aria-hidden /> Edit
-              </Link>
-            </div>
-            <SheetPreview sheet={sheet.structure} />
-          </Card>
+          <Panel className="overflow-hidden">
+            <PanelHeader
+              title={sheet.name}
+              sub={`${fieldCount(sheet.structure)} criteria`}
+              actions={
+                <Link href={`/app/templates/${sheet.id}?next=${encodeURIComponent(backToSheet)}`} className={linkButton}>
+                  <Pencil className="size-3.5" aria-hidden /> Edit
+                </Link>
+              }
+            />
+            <ScorecardPreview sheet={sheet.structure} />
+          </Panel>
         )
       )}
-    </>
+    </div>
   );
 
-  /* ---------- Step 3: notes ---------- */
   const notesBox = (label: string, hint?: string) => (
     <label className="block">
       <span className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-medium text-slate-700">{label}</span>
-        <span className="text-xs text-slate-400">{words(notes)} words</span>
+        <span className="text-xs tabular-nums text-slate-400">{words(notes)} words</span>
       </span>
       {hint && <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>}
       <textarea
-        className={`${inputClass} mt-1.5 min-h-52 text-[15px] leading-relaxed`}
+        className={`${inputClass} mt-1.5 min-h-60 text-[15px] leading-relaxed`}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
         placeholder="How did it go? Cover each criterion with examples of what the candidate said or did."
@@ -558,113 +690,204 @@ export function NewDebrief({
   );
 
   const notesStep = (
-    <>
-      <Card className="space-y-5">
-        <label className="block">
-          <span className="text-sm font-medium text-slate-700">Candidate name</span>
-          <input className={`${inputClass} mt-1.5`} value={candidate} onChange={(e) => setCandidate(e.target.value)} placeholder="e.g. Priya Raman" maxLength={40} autoComplete="off" />
-        </label>
-
-        <Segmented
-          value={notesMode}
-          onChange={(v) => {
-            setNotesMode(v);
-            setError(null);
-          }}
-          options={[
-            { value: "voice", label: "Record voice", icon: <Mic className="size-4" aria-hidden /> },
-            { value: "type", label: "Type notes", icon: <Keyboard className="size-4" aria-hidden /> },
-          ]}
-        />
-
-        {notesMode === "type" ? (
-          notesBox("Your notes")
-        ) : voice === "transcribing" ? (
-          <div className="flex flex-col items-center py-10 text-center">
-            <LoaderCircle className="size-8 animate-spin text-blue-600" aria-hidden />
-            <p className="mt-3 font-medium text-ink">Turning your voice note into text</p>
-            <p className="text-sm text-slate-500">A few seconds. You&apos;ll check it next.</p>
-          </div>
-        ) : voice === "review" ? (
-          <div>
-            {notesBox("Check your notes", "Fix anything we misheard. The evaluation sheet is filled from exactly this text.")}
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-              <button type="button" onClick={() => { setVoice("record"); setNotes(""); }} className="inline-flex items-center gap-1.5 font-medium text-blue-600 hover:underline">
-                <RotateCcw className="size-4" aria-hidden /> Record again
-              </button>
-              {audio && <span className="text-slate-400">From a {clock(audio.seconds)} voice note. Audio is not stored.</span>}
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="space-y-4">
+        <Panel>
+          <PanelHeader title="Candidate" />
+          <div className="grid gap-4 p-4 sm:grid-cols-2 md:p-5">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">Candidate name</span>
+              <input className={`${inputClass} mt-1.5`} value={candidate} onChange={(e) => setCandidate(e.target.value)} placeholder="e.g. Priya Raman" maxLength={40} autoComplete="off" />
+            </label>
+            <div className="text-sm">
+              <span className="font-medium text-slate-700">Interview for</span>
+              <p className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700">{role?.title ?? "—"}</p>
             </div>
           </div>
-        ) : (
-          <>
-            <VoiceNote
-              onRecorded={transcribe}
-              onError={setError}
-              onUnavailable={(msg) => {
-                setNotesMode("type");
-                setError(msg);
-              }}
-              beforeStart={() => (candidate.trim() ? null : "Add the candidate's name first.")}
-            />
-            {audio && (
-              <button type="button" onClick={() => transcribe(audio.blob, audio.seconds)} className="mx-auto flex items-center gap-1.5 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
-                <RotateCcw className="size-4" aria-hidden /> Retry with the same recording
-              </button>
-            )}
-          </>
-        )}
-      </Card>
+        </Panel>
 
-      {criteria.length > 0 && (
-        <div className="px-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Cover these in your notes</p>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {criteria.map((c) => (
-              <li key={c.id} title={c.guidance || undefined} className="rounded-lg bg-white px-2.5 py-1 text-sm text-slate-700 ring-1 ring-inset ring-slate-200">
-                {c.label}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Panel>
+          <PanelHeader
+            title="Interview notes"
+            sub={notesMode === "voice" ? "Up to 3 minutes. Audio is turned into text and not stored." : "Type or paste your notes."}
+            actions={
+              <Segmented
+                value={notesMode}
+                onChange={(v) => {
+                  setNotesMode(v);
+                  setError(null);
+                }}
+                options={[
+                  { value: "voice", label: "Record", icon: <Mic className="size-4" aria-hidden /> },
+                  { value: "type", label: "Type", icon: <Keyboard className="size-4" aria-hidden /> },
+                ]}
+              />
+            }
+          />
+          <div className="p-4 md:p-5">
+            {notesMode === "type" ? (
+              notesBox("Your notes")
+            ) : voice === "transcribing" ? (
+              <div className="flex flex-col items-center py-12 text-center">
+                <LoaderCircle className="size-8 animate-spin text-accent" aria-hidden />
+                <p className="mt-3 font-medium text-ink">Turning your voice note into text</p>
+                <p className="text-sm text-slate-500">A few seconds. You&apos;ll check it next.</p>
+              </div>
+            ) : voice === "review" ? (
+              <div>
+                <div className="mb-3 flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
+                  <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> Transcribed from a {audio ? clock(audio.seconds) : ""} voice note. Check it and fix anything we misheard; the evaluation is filled from exactly this text.
+                </div>
+                {notesBox("Transcript")}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVoice("record");
+                    setNotes("");
+                  }}
+                  className={`${linkButton} mt-2 -ml-2`}
+                >
+                  <RotateCcw className="size-4" aria-hidden /> Record again
+                </button>
+              </div>
+            ) : (
+              <>
+                <VoiceNote
+                  onRecorded={transcribe}
+                  onError={setError}
+                  onUnavailable={(msg) => {
+                    setNotesMode("type");
+                    setError(msg);
+                  }}
+                  beforeStart={() => (candidate.trim() ? null : "Add the candidate's name first.")}
+                />
+                {audio && (
+                  <button type="button" onClick={() => transcribe(audio.blob, audio.seconds)} className={`${secondaryButton} mx-auto mt-3 flex`}>
+                    <RotateCcw className="size-4" aria-hidden /> Retry with the same recording
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </Panel>
+      </div>
+
+      {guide.length > 0 && (
+        <Panel className="self-start overflow-hidden xl:sticky xl:top-24">
+          <PanelHeader title="Interview guide" sub="Cover these in your notes" actions={<ClipboardList className="size-4 text-slate-400" aria-hidden />} />
+          {guide.map((s) => (
+            <div key={s.title} className="border-b border-slate-100 px-4 py-3 last:border-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{s.title}</p>
+              <ul className="mt-1.5 space-y-1.5">
+                {s.fields
+                  .filter((f) => f.type === "rating")
+                  .map((f) => (
+                    <li key={f.id} className="text-sm">
+                      <span className="font-medium text-ink">{f.label}</span>
+                      {f.guidance && <span className="block text-xs text-slate-500">{f.guidance}</span>}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </Panel>
       )}
-    </>
+    </div>
   );
 
-  /* ---------- Main action per step ---------- */
-  let action: ReactNode;
+  const fillingStep = (
+    <Panel className="flex flex-col items-center px-6 py-14 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent">
+        <LoaderCircle className="size-6 animate-spin" aria-hidden />
+      </span>
+      <h2 className="mt-4 text-lg font-semibold text-ink">Filling the evaluation for {candidate}</h2>
+      <p className="mt-1 text-sm text-slate-500">Usually 15 to 40 seconds. Keep this page open.</p>
+      <ol className="mt-6 w-full max-w-sm space-y-3 text-left" aria-live="polite">
+        {["Filling the evaluation sheet from your notes", "Checking every quote against your notes"].map((l, i) => (
+          <li key={l} className={`flex items-center gap-3 text-sm ${i <= fillStep ? "text-ink" : "text-slate-400"}`}>
+            <span className={`flex size-6 items-center justify-center rounded-full ${i < fillStep ? "bg-emerald-500 text-white" : i === fillStep ? "bg-accent-soft text-accent" : "bg-slate-100"}`}>
+              {i < fillStep ? <Check className="size-3.5" aria-hidden /> : i === fillStep ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> : null}
+            </span>
+            {l}
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+
+  /* ---------- Header and actions ---------- */
+
+  const heading: Record<Step, [string, string]> = {
+    1: ["Select the role", "The job description loads with it and gives the evaluation context."],
+    2: ["Choose the evaluation sheet", "Every scorecard shares the same core sections; the skills change by role."],
+    3: ["Capture your interview notes", "Record a voice note or type. You'll check the text before anything is filled."],
+    4: ["Preparing the evaluation", "Hang tight while we fill the scorecard."],
+  };
+
+  let primary: ReactNode = null;
   if (step === 1) {
-    action = (
-      <button className={primaryButton} onClick={continueFromRole} disabled={busy}>
-        {busy && <LoaderCircle className="size-5 animate-spin" aria-hidden />}
-        {busy ? "Reading the job description…" : "Continue"}
+    primary = (
+      <button className={primaryButton} onClick={continueFromRole} disabled={busy || (!creatingRole && !role)}>
+        {busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+        {busy ? "Reading the job description…" : creatingRole ? "Save role and continue" : "Continue"}
       </button>
     );
   } else if (step === 2) {
-    action = (
-      <button className={primaryButton} onClick={() => (sheet ? setStep(3) : setError("Pick an evaluation sheet, or add yours first."))} disabled={busy || !sheet}>
+    primary = (
+      <button className={primaryButton} onClick={() => (sheet && !addingSheet ? setStep(3) : setError("Choose an evaluation sheet, or add yours first."))} disabled={busy || !sheet || addingSheet}>
         Continue
       </button>
     );
-  } else {
+  } else if (step === 3) {
     const ready = notesMode === "type" || voice === "review";
-    action = (
+    primary = (
       <button className={primaryButton} onClick={fill} disabled={!ready}>
-        <Sparkles className="size-5" aria-hidden /> Fill the evaluation
+        <Sparkles className="size-4" aria-hidden /> Fill evaluation
       </button>
     );
   }
 
+  const back = step > 1 && step < 4 && (
+    <button type="button" className={secondaryButton} onClick={() => setStep((step - 1) as Step)}>
+      <ArrowLeft className="size-4" aria-hidden /> Back
+    </button>
+  );
+
   return (
-    <div className="space-y-5">
-      <Stepper step={step} onBack={setStep} />
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink md:text-2xl">{heading[0]}</h1>
-        <p className="mt-1 text-slate-600">{heading[1]}</p>
-      </div>
-      {context}
-      {step === 1 ? roleStep : step === 2 ? sheetStep : notesStep}
-      <ErrorNote message={error} />
-      <ActionBar>{action}</ActionBar>
+    <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+      <aside className="lg:sticky lg:top-24 lg:self-start">
+        <p className="mb-4 hidden text-xs font-semibold uppercase tracking-wider text-slate-500 lg:block">New debrief</p>
+        <StepRail step={step} values={[role?.title ?? null, sheet?.name ?? null, candidate || null, null]} onGo={setStep} />
+        <StepBar step={step} />
+      </aside>
+
+      <section className="min-w-0">
+        <div className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+            Step {step} of {STEPS.length}
+          </p>
+          <h1 className="mt-1 text-xl font-semibold tracking-tight text-ink md:text-2xl">{heading[step][0]}</h1>
+          <p className="mt-1 text-sm text-slate-600">{heading[step][1]}</p>
+        </div>
+
+        {step === 1 ? roleStep : step === 2 ? sheetStep : step === 3 ? notesStep : fillingStep}
+        <ErrorNote message={error} />
+
+        {step < 4 && (
+          <>
+            <div className="mt-6 hidden items-center justify-between border-t border-slate-200 pt-5 md:flex">
+              <div>{back}</div>
+              {primary}
+            </div>
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 backdrop-blur md:hidden">
+              <div className="mx-auto flex max-w-xl gap-2">
+                {back}
+                <div className="flex-1 [&>button]:w-full">{primary}</div>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }
