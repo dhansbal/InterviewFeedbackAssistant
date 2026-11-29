@@ -1,11 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { TECHNICAL_TEMPLATE, baseTemplates, legacyTemplateNames, libraryRoles } from "./library";
+import { baseTemplates, legacyTemplateNames, libraryRoles, matchSkillSet } from "./library";
 
 /**
- * Gives the account the ready-made templates, skill sets, roles and job
- * descriptions it doesn't have yet (matched by name). Earlier ready-made
- * sheets are swapped for the Technical template when nobody has used the role;
- * anything the user made, or any role with evaluations, is never changed.
+ * Gives the account the ready-made templates, skills, roles and job
+ * descriptions it doesn't have yet (matched by name). A role holds its JD and
+ * its skills (roles.template_id points at the role's skill set); a role with no
+ * skills is linked to the ready-made skill set that fits its title. Job
+ * descriptions are only replaced on unused roles that still have an earlier
+ * ready-made sheet.
  */
 export async function ensureLibrary(supabase: SupabaseClient) {
   try {
@@ -27,22 +29,35 @@ export async function ensureLibrary(supabase: SupabaseClient) {
       for (const t of inserted ?? []) byName.set(t.name, t.id);
     }
 
-    const technicalId = byName.get(TECHNICAL_TEMPLATE.name) ?? null;
+    const skillIds = new Set(tpls.filter((t) => t.source === "skills").map((t) => t.id as string));
+    for (const r of libraryRoles) {
+      const id = byName.get(r.skills.name);
+      if (id) skillIds.add(id);
+    }
+    const skillSets = [...byName].filter(([, id]) => skillIds.has(id)).map(([name, id]) => ({ name, id }));
     const byTitle = new Map(roles.map((r) => [r.title as string, r]));
     const newRoles = [];
     for (const lib of libraryRoles) {
       const existing = byTitle.get(lib.title);
       if (!existing) {
-        newRoles.push({ title: lib.title, jd_text: lib.jd, template_id: technicalId });
+        newRoles.push({ title: lib.title, jd_text: lib.jd, template_id: byName.get(lib.skills.name) ?? null });
         continue;
       }
       const used = ((existing.evaluations as unknown as { count: number }[])?.[0]?.count ?? 0) > 0;
       if (!used && existing.template_id && legacyIds.has(existing.template_id)) {
-        await supabase.from("roles").update({ jd_text: lib.jd, template_id: technicalId }).eq("id", existing.id);
-        existing.template_id = technicalId;
+        await supabase.from("roles").update({ jd_text: lib.jd }).eq("id", existing.id);
       }
     }
     if (newRoles.length) await supabase.from("roles").insert(newRoles);
+
+    // Every role holds skills, not a template: link the skill set that fits.
+    for (const r of roles) {
+      if (r.template_id && skillIds.has(r.template_id)) continue;
+      const match = matchSkillSet(r.title as string, skillSets);
+      if (!match && !r.template_id) continue;
+      await supabase.from("roles").update({ template_id: match?.id ?? null }).eq("id", r.id);
+      r.template_id = match?.id ?? null;
+    }
 
     // Remove earlier ready-made sheets that no role uses any more. Evaluations
     // keep their own copy of the sheet, so they are not affected.

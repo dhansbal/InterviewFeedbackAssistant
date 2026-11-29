@@ -8,9 +8,9 @@ import { startNavProgress } from "@/components/pending";
 import { ActionBar, Card, ErrorNote, inputClass, primaryButton } from "@/components/ui";
 import { fileProblem } from "@/lib/limits";
 
-export function AddSheetForm({ kind }: { kind: "template" | "skills" }) {
+export function AddSheetForm({ kind, role }: { kind: "template" | "skills"; role?: { id: string; title: string; hasJd: boolean } | null }) {
   const router = useRouter();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(role ? `${role.title} skills` : "");
   const [lines, setLines] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
@@ -26,6 +26,7 @@ export function AddSheetForm({ kind }: { kind: "template" | "skills" }) {
       form.set("mode", "skills");
       form.set("name", name.trim());
       form.set("skills", lines);
+      if (role) form.set("role_id", role.id);
       return post(form);
     }
     if (file && fileProblem(file)) return setError(`${file.name}: ${fileProblem(file)}`);
@@ -37,6 +38,14 @@ export function AddSheetForm({ kind }: { kind: "template" | "skills" }) {
     return post(form);
   }
 
+  function suggest() {
+    if (!role) return;
+    const form = new FormData();
+    form.set("mode", "suggest");
+    form.set("role_id", role.id);
+    return post(form);
+  }
+
   async function post(form: FormData) {
     setBusy(true);
     try {
@@ -44,7 +53,7 @@ export function AddSheetForm({ kind }: { kind: "template" | "skills" }) {
       const data = await res.json().catch(() => ({ error: "Something went wrong. Try again." }));
       if (!res.ok) throw new Error(data.error);
       startNavProgress();
-      router.push(`/app/templates/${data.template.id}?next=/app/sheets`);
+      router.push(role ? `/app/roles/${role.id}` : `/app/templates/${data.template.id}?next=/app/sheets`);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -56,6 +65,14 @@ export function AddSheetForm({ kind }: { kind: "template" | "skills" }) {
       <Card>
         {kind === "skills" ? (
           <div className="space-y-4">
+            {role?.hasJd && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-accent-soft/60 px-4 py-3 text-sm text-slate-700">
+                <span>Or let Debrief pick 4 to 6 skills from the {role.title} job description.</span>
+                <button type="button" onClick={suggest} disabled={busy} className="font-semibold text-accent hover:underline disabled:opacity-50">
+                  {busy ? "Picking skills… about 15 s" : "Suggest from the JD"}
+                </button>
+              </div>
+            )}
             <label className="block">
               <span className="text-sm font-medium text-slate-700">Name</span>
               <input className={`${inputClass} mt-1.5`} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. .NET Architect skills" maxLength={80} />

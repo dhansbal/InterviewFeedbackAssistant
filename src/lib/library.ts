@@ -15,7 +15,7 @@ import type { TemplateField, TemplateStructure } from "./types";
 export const SCALE = { min: 1, max: 5, labels: ["Poor", "Average", "Good", "Very good", "Excellent"] };
 export const DECISION = ["Recommended", "Rejected"];
 export const SKILLS_SECTION = "Skills and rating";
-export const TECHNICAL_ROUNDS = ["Round 1", "Round 2"];
+export const ROUNDS = ["Technical Round 1", "Technical Round 2", "Management Round"];
 
 const rating = (id: string, label: string, guidance: string): TemplateField => ({ id, label, type: "rating", guidance, options: [] });
 const text = (id: string, label: string, guidance: string): TemplateField => ({ id, label, type: "text", guidance, options: [] });
@@ -409,3 +409,20 @@ export function matchSkillSet<T extends { name: string }>(roleTitle: string, set
   const base = (n: string) => n.toLowerCase().replace(/\s+skills$/, "").trim();
   return sets.find((s) => base(s.name) === t) ?? sets.find((s) => t.includes(base(s.name))) ?? sets.find((s) => base(s.name).includes(t));
 }
+
+/**
+ * The interview round an evaluation was for, from its sheet name. Sheets
+ * filled before rounds existed count as the Management Round unless they
+ * were technical.
+ */
+export function roundOf(sheetName: string): string {
+  const n = sheetName.toLowerCase();
+  const num = sheetName.match(/round\s*(\d)/i)?.[1];
+  if (n.includes("management")) return "Management Round";
+  if (num) return `Technical Round ${num}`;
+  if (n.includes("technical") || n.includes("engineering")) return "Technical Round";
+  return "Management Round";
+}
+
+/** The ready-made template that fits a round. */
+export const templateForRound = (round: string) => (/management/i.test(round) ? MANAGEMENT_TEMPLATE.name : TECHNICAL_TEMPLATE.name);

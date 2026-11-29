@@ -9,14 +9,14 @@ export const dynamic = "force-dynamic";
 export default async function NewDebriefPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string; template?: string; skills?: string; at?: string; add?: string }>;
+  searchParams: Promise<{ role?: string; template?: string; at?: string; add?: string; jd?: string }>;
 }) {
-  const { role, template, skills, at, add } = await searchParams;
+  const { role, template, at, add, jd } = await searchParams;
   const { supabase } = await getUser();
   await ensureLibrary(supabase);
 
   const [{ data: roles }, { data: templates }] = await Promise.all([
-    supabase.from("roles").select("id, title, jd_text, template_id").order("created_at", { ascending: true }),
+    supabase.from("roles").select("id, title, jd_text, template_id").order("title", { ascending: true }),
     supabase.from("templates").select("id, name, structure, source").eq("confirmed", true).order("created_at", { ascending: true }),
   ]);
 
@@ -26,15 +26,15 @@ export default async function NewDebriefPage({
   });
 
   return (
-    <Page width="wide">
+    <Page width="medium">
       <BackLink href="/app">Evaluations</BackLink>
       <NewDebrief
         initialRoles={(roles ?? []) as RoleOption[]}
         initialSheets={sheets}
         startRole={role ?? null}
         startSheet={template ?? null}
-        startSkills={skills ?? null}
         startAtSheet={at === "sheet"}
+        replaceJd={jd === "replace"}
         addRole={add === "role"}
       />
     </Page>
