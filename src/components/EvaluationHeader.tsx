@@ -21,12 +21,12 @@ export function EvaluationHeader({
   const stats = sheetStats(result);
   const pct = stats.total ? Math.round((stats.assessed / stats.total) * 100) : 0;
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:border-0 print:p-0 print:shadow-none">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:border-0 print:p-0 print:shadow-none">
       <div className="flex items-start gap-4">
         <Avatar label={candidate} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-2xl font-bold tracking-tight text-ink md:text-3xl">{candidate}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-ink md:text-2xl">{candidate}</h1>
             {result.recommendation && (
               <Tag tone={recommendationTone(result.recommendation)} className="!text-sm">
                 {result.recommendation}
@@ -45,7 +45,7 @@ export function EvaluationHeader({
           <span className="text-slate-500">{pct}%</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-          <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {stats.gaps === 0 && stats.checks === 0 && (

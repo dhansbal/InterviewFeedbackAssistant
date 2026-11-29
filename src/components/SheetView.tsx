@@ -1,6 +1,7 @@
 "use client";
 
-import { Info, Quote } from "lucide-react";
+import { Info, Plus, Quote } from "lucide-react";
+import { useState } from "react";
 import type { CheckedField, EvaluationResult, TemplateField, TemplateStructure } from "@/lib/types";
 import { scaleLabel, scoreTone } from "@/lib/scores";
 import { Tag, inputClass } from "./ui";
@@ -12,10 +13,13 @@ type Props = {
   onChange?: (result: EvaluationResult) => void;
   /** Hide the summary block when the page shows it elsewhere. */
   showSummary?: boolean;
+  /** Read-only views: offer to switch to editing a field that wasn't assessed. */
+  onRequestEdit?: () => void;
 };
 
-export function SheetView({ template, result, onChange, showSummary = true }: Props) {
+export function SheetView({ template, result, onChange, showSummary = true, onRequestEdit }: Props) {
   const editable = Boolean(onChange);
+  const [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set());
   const byId = new Map(result.fields.map((f) => [f.field_id, f]));
 
   const update = (fieldId: string, patch: Partial<CheckedField>) => {
@@ -42,6 +46,11 @@ export function SheetView({ template, result, onChange, showSummary = true }: Pr
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {notAssessed && <Tag tone="amber">Not assessed</Tag>}
+            {notAssessed && !editable && onRequestEdit && (
+              <button type="button" onClick={onRequestEdit} className="rounded-full px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-50 print:hidden">
+                Add
+              </button>
+            )}
             {f.needs_check && <Tag tone="red">Needs your check</Tag>}
             {tf.type === "rating" && f.rating !== null && (
               <span
@@ -92,7 +101,7 @@ export function SheetView({ template, result, onChange, showSummary = true }: Pr
                     aria-checked={on}
                     onClick={() => update(tf.id, { choice: on ? null : o, assessed: !on })}
                     className={`rounded-xl border px-3.5 py-2 text-sm font-medium transition ${
-                      on ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      on ? "border-blue-600 bg-blue-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     {o}
@@ -123,11 +132,35 @@ export function SheetView({ template, result, onChange, showSummary = true }: Pr
             f.text && <p className="mt-2 whitespace-pre-wrap text-slate-800">{f.text}</p>
           ))}
 
+        {tf.type !== "text" &&
+          (editable && !notAssessed && !f.text && !openNotes.has(tf.id) ? (
+            <button
+              type="button"
+              onClick={() => setOpenNotes(new Set(openNotes).add(tf.id))}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-600 print:hidden"
+            >
+              <Plus className="size-3.5" aria-hidden /> Add a note
+            </button>
+          ) : editable ? (
+            <>
+              <input
+                className={`${inputClass} mt-3 py-2 text-sm print:hidden`}
+                value={f.text ?? ""}
+                placeholder={notAssessed ? "Missed it in your notes? Add what you remember" : "Add a note (optional)"}
+                onChange={(e) => update(tf.id, { text: e.target.value || null, assessed: Boolean(e.target.value) || f.rating !== null || f.choice !== null })}
+                aria-label={`${tf.label} note`}
+              />
+              {f.text && <p className="mt-1 hidden text-sm print:block">{f.text}</p>}
+            </>
+          ) : (
+            f.text && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{f.text}</p>
+          ))}
+
         {f.evidence.length > 0 && (
           <ul className="mt-3 space-y-1.5">
             {f.evidence.map((q, i) => (
               <li key={i} className="flex gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 print:bg-transparent print:px-0">
-                <Quote className="mt-0.5 size-3.5 shrink-0 text-indigo-400" aria-hidden />
+                <Quote className="mt-0.5 size-3.5 shrink-0 text-blue-400" aria-hidden />
                 <span className="italic">{q}</span>
               </li>
             ))}
@@ -140,7 +173,7 @@ export function SheetView({ template, result, onChange, showSummary = true }: Pr
         )}
         {notAssessed && editable && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-700 print:hidden">
-            <Info className="size-3.5" aria-hidden /> Next interviewer could probe this.
+            <Info className="size-3.5" aria-hidden /> Not in your notes. Rate it now, or leave it for the next interviewer to probe.
           </p>
         )}
       </div>
@@ -152,7 +185,7 @@ export function SheetView({ template, result, onChange, showSummary = true }: Pr
       {template.sections.map((section) => (
         <section
           key={section.title}
-          className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm shadow-slate-200/50 md:px-6 print:break-inside-auto print:shadow-none"
+          className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,27,45,0.04)] md:px-6 print:break-inside-auto print:shadow-none"
         >
           <h2 className="border-b border-slate-100 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
             {section.title}
@@ -162,7 +195,7 @@ export function SheetView({ template, result, onChange, showSummary = true }: Pr
       ))}
 
       {showSummary && (
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:break-inside-avoid print:shadow-none">
+        <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:break-inside-avoid print:shadow-none">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Summary</h2>
           {editable ? (
             <>
@@ -197,6 +230,7 @@ export function sheetAsText(heading: string, template: TemplateStructure, result
       else if ((tf.type === "yes_no" || tf.type === "recommendation") && f.choice) answer = f.choice;
       else if (tf.type === "text" && f.text) answer = f.text;
       lines.push(`- ${tf.label}: ${answer}`);
+      if (tf.type !== "text" && f.text) lines.push(`    Note: ${f.text}`);
       for (const q of f.evidence) lines.push(`    "${q}"`);
     }
     lines.push("");

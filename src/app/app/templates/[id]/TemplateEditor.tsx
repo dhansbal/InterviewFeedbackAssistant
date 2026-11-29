@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/components/pending";
 import { useState } from "react";
 import { ActionBar, Card, ErrorNote, inputClass, primaryButton } from "@/components/ui";
+import { SKILLS_SECTION } from "@/lib/library";
 import type { TemplateField, TemplateStructure } from "@/lib/types";
 
 const TYPE_LABELS: Record<TemplateField["type"], string> = {
@@ -15,7 +16,7 @@ const TYPE_LABELS: Record<TemplateField["type"], string> = {
 };
 
 const TYPE_STYLES: Record<TemplateField["type"], string> = {
-  rating: "bg-indigo-50 text-indigo-700",
+  rating: "bg-blue-50 text-blue-700",
   text: "bg-slate-100 text-slate-700",
   yes_no: "bg-sky-50 text-sky-700",
   recommendation: "bg-emerald-50 text-emerald-700",
@@ -28,11 +29,13 @@ export function TemplateEditor({
   initialName,
   initial,
   roleId,
+  next = null,
 }: {
   id: string;
   initialName: string;
   initial: TemplateStructure;
   roleId: string | null;
+  next?: string | null;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -48,7 +51,7 @@ export function TemplateEditor({
     setSections(tpl.sections.map((s, i) => (i !== si ? s : { ...s, fields: s.fields.map((f, j) => (j === fi ? { ...f, ...patch } : f)) })));
   const removeField = (si: number, fi: number) =>
     setSections(
-      tpl.sections.map((s, i) => (i !== si ? s : { ...s, fields: s.fields.filter((_, j) => j !== fi) })).filter((s) => s.fields.length > 0),
+      tpl.sections.map((s, i) => (i !== si ? s : { ...s, fields: s.fields.filter((_, j) => j !== fi) })).filter((s) => s.fields.length > 0 || s.title === SKILLS_SECTION),
     );
   const addField = (si: number) =>
     setSections(
@@ -69,7 +72,7 @@ export function TemplateEditor({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Could not save. Try again.");
       startNavProgress();
-      router.push(roleId ? `/app/roles/${roleId}` : "/app");
+      router.push(next ?? (roleId ? `/app/roles/${roleId}` : "/app"));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save. Try again.");
       setBusy(false);
@@ -78,7 +81,7 @@ export function TemplateEditor({
 
   const saveButton = (
     <button className={`${primaryButton} lg:!w-full`} onClick={save} disabled={busy || fields.length === 0}>
-      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : "Looks right, save sheet"}
+      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : "Looks right, save evaluation sheet"}
     </button>
   );
 
@@ -95,6 +98,9 @@ export function TemplateEditor({
                 onChange={(e) => setSections(tpl.sections.map((s, i) => (i === si ? { ...s, title: e.target.value } : s)))}
               />
             </div>
+            {section.title === SKILLS_SECTION && section.fields.length === 0 && (
+              <p className="px-5 py-4 text-sm text-slate-500 md:px-6">The skills you pick in each debrief are rated here.</p>
+            )}
             <ul className="divide-y divide-slate-100">
               {section.fields.map((field, fi) => (
                 <li key={field.id} className="px-5 py-4 md:px-6">
@@ -119,7 +125,7 @@ export function TemplateEditor({
                                 type: t,
                                 options:
                                   t === "recommendation" && field.options.length === 0
-                                    ? ["Strong hire", "Hire", "No hire", "Strong no hire"]
+                                    ? ["Recommended", "Rejected"]
                                     : field.options,
                               })
                             }
@@ -154,7 +160,7 @@ export function TemplateEditor({
               ))}
             </ul>
             <div className="border-t border-slate-100 px-5 py-3 md:px-6">
-              <button type="button" onClick={() => addField(si)} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline">
+              <button type="button" onClick={() => addField(si)} className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline">
                 <Plus className="size-4" aria-hidden /> Add field
               </button>
             </div>
@@ -166,7 +172,7 @@ export function TemplateEditor({
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <Card>
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Sheet name</span>
+            <span className="text-sm font-medium text-slate-700">Evaluation sheet name</span>
             <input className={`${inputClass} mt-2`} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <div className="mt-5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, Link2, LoaderCircle, Mic, Share2, X } from "lucide-react";
+import { Check, Copy, Download, Eye, Link2, LoaderCircle, Mic, Pencil, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EvaluationHeader } from "@/components/EvaluationHeader";
@@ -28,6 +28,8 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
   const [shareToken, setShareToken] = useState(initialShareToken);
   const [shareBusy, setShareBusy] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [mode, setMode] = useState<"preview" | "edit">("preview");
+  const editing = mode === "edit";
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
@@ -94,7 +96,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
   const shareBlock = (
     <div>
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Link2 className="size-4 text-indigo-600" aria-hidden /> Share with the recruiter
+        <Link2 className="size-4 text-blue-600" aria-hidden /> Share with the recruiter
       </p>
       {shareUrl ? (
         <>
@@ -122,11 +124,15 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
   const recommendationEditor = (
     <label className="block">
       <span className="text-sm font-semibold text-ink">Overall recommendation</span>
-      <input
+      <select
         className={`${inputClass} mt-2 py-2.5`}
         value={result.recommendation}
         onChange={(e) => setResult({ ...result, recommendation: e.target.value })}
-      />
+      >
+        {!["Recommended", "Rejected"].includes(result.recommendation) && <option value={result.recommendation}>{result.recommendation || "Choose…"}</option>}
+        <option>Recommended</option>
+        <option>Rejected</option>
+      </select>
     </label>
   );
 
@@ -145,23 +151,50 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
           result={result}
         />
 
-        <div className="lg:hidden print:hidden">
-          <Card>{recommendationEditor}</Card>
+        <div className="flex items-center justify-between gap-3 print:hidden">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="View">
+            {([
+              ["preview", "Preview", <Eye key="p" className="size-4" aria-hidden />],
+              ["edit", "Edit", <Pencil key="e" className="size-4" aria-hidden />],
+            ] as const).map(([value, label, icon]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={mode === value}
+                onClick={() => setMode(value)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                  mode === value ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"
+                }`}
+              >
+                {icon} {label}
+              </button>
+            ))}
+          </div>
+          <p className="hidden text-right text-xs text-slate-500 sm:block">
+            {editing ? "Change any rating, answer or the summary. It saves as you go." : "This is how the evaluation sheet looks when shared or exported."}
+          </p>
         </div>
 
-        <SheetView template={template} result={result} onChange={setResult} />
+        {editing && <Card className="print:hidden">{recommendationEditor}</Card>}
 
-        <details className="group rounded-2xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">
+        {editing ? (
+          <SheetView template={template} result={result} onChange={setResult} />
+        ) : (
+          <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} />
+        )}
+
+        <details className="group rounded-xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">
           <summary className="flex cursor-pointer items-center gap-2 p-5 font-semibold text-ink">
-            <Mic className="size-4 text-indigo-600" aria-hidden /> Your notes
+            <Mic className="size-4 text-blue-600" aria-hidden /> Your notes
           </summary>
           <p className="whitespace-pre-wrap px-5 pb-5 text-sm leading-relaxed text-slate-600">{transcript}</p>
         </details>
 
         {roleId && (
           <Link
-            href={`/app/roles/${roleId}`}
-            className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50 print:hidden lg:hidden"
+            href={`/app/new?role=${roleId}`}
+            className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-blue-200 bg-blue-50/40 p-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 print:hidden lg:hidden"
           >
             <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> Record the next candidate
           </Link>
@@ -179,17 +212,16 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
           </button>
           <div className="border-t border-slate-100 pt-5">{shareBlock}</div>
         </Card>
-        <Card>{recommendationEditor}</Card>
         <Card>
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Mic className="size-4 text-indigo-600" aria-hidden /> Your notes
+            <Mic className="size-4 text-blue-600" aria-hidden /> Your notes
           </p>
           <p className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{transcript}</p>
         </Card>
         {roleId && (
           <Link
-            href={`/app/roles/${roleId}`}
-            className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-50"
+            href={`/app/new?role=${roleId}`}
+            className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-blue-200 bg-blue-50/40 p-4 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
           >
             <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> Record the next candidate
           </Link>

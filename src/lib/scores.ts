@@ -23,11 +23,11 @@ export function sheetStats(result: EvaluationResult) {
   return { total, assessed: total - gaps, gaps, checks };
 }
 
-/** Tone for an overall recommendation like "Strong hire" or "No hire". */
+/** Tone for an overall recommendation like "Recommended" or "Rejected". */
 export function recommendationTone(text: string): "green" | "red" | "amber" | "slate" {
   const t = text.toLowerCase();
   if (/\bno\b|reject|not/.test(t)) return "red";
-  if (/hire|yes|advance|proceed/.test(t)) return "green";
+  if (/recommend|hire|yes|advance|proceed/.test(t)) return "green";
   if (t.trim()) return "amber";
   return "slate";
 }

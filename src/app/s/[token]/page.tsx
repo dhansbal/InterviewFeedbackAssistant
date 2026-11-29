@@ -38,21 +38,21 @@ function Shell({ children }: { children: React.ReactNode }) {
 /** The referral loop: every shared sheet invites the recruiter or panelist reading it. */
 function TryDebrief() {
   return (
-    <aside className="brand-gradient relative overflow-hidden rounded-2xl p-6 text-white shadow-lg shadow-indigo-600/20 print:hidden md:flex md:items-center md:justify-between md:gap-6 md:p-8">
+    <aside className="brand-gradient relative overflow-hidden rounded-xl p-6 text-white print:hidden md:flex md:items-center md:justify-between md:gap-6 md:p-8">
       <div className="flex items-start gap-4">
         <LogoMark className="size-11 bg-white/15 shadow-none" />
         <div>
           <p className="text-lg font-semibold">Write feedback like this in two minutes</p>
-          <p className="mt-1 text-sm text-indigo-100">
-            Talk after the interview; Debrief fills your company&apos;s own sheet, with your words as evidence.
+          <p className="mt-1 text-sm text-blue-100">
+            Talk after the interview; Debrief fills your company&apos;s own evaluation sheet, with your words as evidence.
           </p>
         </div>
       </div>
       <Link
-        href="/?ref=share"
-        className="mt-5 inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-indigo-700 shadow transition hover:bg-indigo-50 active:scale-[0.98] md:mt-0 md:w-auto"
+        href="/?ref=share#how"
+        className="mt-5 inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-blue-700 shadow transition hover:bg-blue-50 active:scale-[0.98] md:mt-0 md:w-auto"
       >
-        Try Debrief free <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
+        See how it works <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
       </Link>
     </aside>
   );
@@ -69,10 +69,10 @@ export default async function SharedEvaluation({ params }: { params: Promise<{ t
     return (
       <Shell>
         <div className="py-16 text-center">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
             <Lock className="size-6" aria-hidden />
           </span>
-          <h1 className="mt-5 text-2xl font-bold text-ink">This evaluation is no longer shared</h1>
+          <h1 className="mt-5 text-2xl font-semibold text-ink">This evaluation is no longer shared</h1>
           <p className="mt-2 text-slate-600">Ask the interviewer for a new link.</p>
         </div>
       </Shell>

@@ -19,7 +19,7 @@ export default async function EvaluationPage({ params }: { params: Promise<{ id:
 
   return (
     <Page>
-      <BackLink href={role ? `/app/roles/${role.id}` : "/app"}>{role?.title ?? "Back"}</BackLink>
+      <BackLink href="/app">Evaluations</BackLink>
       <SheetEditor
         id={ev.id}
         candidate={ev.candidate_label}

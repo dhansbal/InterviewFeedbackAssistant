@@ -11,7 +11,7 @@ export const TemplateField = z.object({
     .describe("what good looks like, or the question the field asks; empty if none"),
   options: z
     .array(z.string())
-    .describe("allowed answers for recommendation fields, e.g. Strong hire, Hire, No hire; empty otherwise"),
+    .describe("allowed answers for recommendation fields, e.g. Recommended, Rejected; empty otherwise"),
 });
 
 export const TemplateStructure = z.object({
@@ -50,7 +50,7 @@ export const FilledField = z.object({
 export const FilledSheet = z.object({
   fields: z.array(FilledField),
   summary: z.string().describe("2-3 sentences: strengths, concerns, what to probe next"),
-  recommendation: z.string().describe("overall recommendation, using the sheet's own wording if it has one"),
+  recommendation: z.string().describe("overall recommendation, Recommended or Rejected"),
 });
 
 export type FilledSheet = z.infer<typeof FilledSheet>;
