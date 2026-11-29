@@ -59,9 +59,9 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-2 text-sm font-medium text-blue-600">{eyebrow}</div>}
-        <h1 className="text-xl font-semibold tracking-tight text-ink md:text-2xl">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-slate-600">{description}</p>}
+        {eyebrow && <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-accent">{eyebrow}</div>}
+        <h1 className="text-xl font-semibold tracking-tight text-ink md:text-[1.6rem] md:leading-tight">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-500">{description}</p>}
       </div>
       {actions && <div className="hidden shrink-0 gap-2 md:flex">{actions}</div>}
     </div>

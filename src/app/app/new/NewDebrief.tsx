@@ -26,7 +26,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FileOrText } from "@/components/FileOrText";
 import { startNavProgress } from "@/components/pending";
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
-import { roleMeta } from "@/lib/library";
+import { jdMeta } from "@/lib/jd";
 import { fileProblem } from "@/lib/limits";
 import type { TemplateStructure } from "@/lib/types";
 import { VoiceNote, clock } from "./VoiceNote";
@@ -159,8 +159,9 @@ function JdView({ text }: { text: string }) {
     flush(i);
     if (!line) return;
     const isHeading = line.length < 40 && !/[.,;:]$/.test(line) && i > 0 && lines[i + 1]?.trim().match(/^[-•*]|^[A-Z]/) && !line.includes("·");
-    if (i === 0) return;
-    if (line.includes(" · ")) return;
+    // Skip the title line and the "Dept · Level · Location" line; they show above.
+    if (i === 0 && lines.length > 2 && line.length < 80) return;
+    if ((line.match(/ · /g) ?? []).length >= 2) return;
     blocks.push(
       isHeading ? (
         <h4 key={i} className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-500 first:mt-0">
@@ -309,7 +310,7 @@ export function NewDebrief({
 
   const visibleRoles = useMemo(() => {
     const q = roleQuery.trim().toLowerCase();
-    return roles.filter((r) => !q || r.title.toLowerCase().includes(q) || roleMeta.get(r.title)?.department.toLowerCase().includes(q));
+    return roles.filter((r) => !q || r.title.toLowerCase().includes(q) || jdMeta(r.title, r.jd_text)?.department.toLowerCase().includes(q));
   }, [roles, roleQuery]);
 
   const visibleSheets = useMemo(() => {
@@ -451,7 +452,7 @@ export function NewDebrief({
   }
 
   const backToSheet = `/app/new?role=${roleId ?? ""}&template=${sheetId ?? ""}`;
-  const meta = role ? roleMeta.get(role.title) : undefined;
+  const meta = role ? jdMeta(role.title, role.jd_text) : undefined;
 
   /* ---------- Step bodies ---------- */
 
@@ -493,7 +494,7 @@ export function NewDebrief({
         </div>
         <ul className="max-h-[26rem] divide-y divide-slate-100 overflow-y-auto" role="radiogroup" aria-label="Role">
           {visibleRoles.map((r) => {
-            const m = roleMeta.get(r.title);
+            const m = jdMeta(r.title, r.jd_text);
             const on = r.id === roleId;
             return (
               <li key={r.id}>
