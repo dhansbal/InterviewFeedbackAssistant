@@ -21,13 +21,24 @@ export async function POST(request: Request) {
 
     const { data: role } = await supabase
       .from("roles")
-      .select("id, jd_text, templates(structure)")
+      .select("id, jd_text, template_id, templates(structure)")
       .eq("id", roleId)
       .maybeSingle();
     if (!role) return fail("Role not found.", 404);
-    const tplRow = Array.isArray(role.templates) ? role.templates[0] : role.templates;
-    const template = TemplateStructure.safeParse(tplRow?.structure);
-    if (!template.success) return fail("This role has no evaluation sheet. Set one up first.");
+
+    // The sheet picked for this debrief, or the role's own sheet.
+    const pickedId = String(form.get("template_id") ?? "");
+    let tplStructure: unknown;
+    if (pickedId) {
+      const { data: picked } = await supabase.from("templates").select("structure").eq("id", pickedId).maybeSingle();
+      if (!picked) return fail("That evaluation sheet was not found. Pick another one.", 404);
+      tplStructure = picked.structure;
+    } else {
+      const tplRow = Array.isArray(role.templates) ? role.templates[0] : role.templates;
+      tplStructure = tplRow?.structure;
+    }
+    const template = TemplateStructure.safeParse(tplStructure);
+    if (!template.success) return fail("Pick an evaluation sheet first.");
 
     let transcript = "";
     const audio = form.get("audio");
@@ -62,6 +73,11 @@ export async function POST(request: Request) {
       .select("id")
       .single();
     if (error || !evaluation) throw error ?? new Error("evaluation insert failed");
+
+    // Remember the sheet so it's picked by default for this role next time.
+    if (pickedId && pickedId !== role.template_id) {
+      await supabase.from("roles").update({ template_id: pickedId }).eq("id", role.id);
+    }
 
     return NextResponse.json({ id: evaluation.id });
   } catch (error) {

@@ -18,15 +18,17 @@ export async function POST(request: Request) {
     if (!title) return fail("Add a role title.");
 
     const mode = String(form.get("template_mode") ?? "");
-    if (!["saved", "upload", "skip"].includes(mode)) return fail("Choose a template option.");
+    if (!["saved", "upload", "skip", "none"].includes(mode)) return fail("Choose a template option.");
 
     const jdInput = await readInput(form, "jd");
     const jdText = jdInput ? await readJobDescription(jdInput) : "";
 
-    let templateId: string;
+    let templateId: string | null = null;
     let needsConfirm = false;
 
-    if (mode === "saved") {
+    if (mode === "none") {
+      // The sheet is picked in the next step of "New debrief".
+    } else if (mode === "saved") {
       const id = String(form.get("template_id") ?? "");
       const { data: tpl } = await supabase.from("templates").select("id").eq("id", id).maybeSingle();
       if (!tpl) return fail("That saved template was not found. Pick another one.");
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
       .single();
     if (error || !role) throw error ?? new Error("role insert failed");
 
-    return NextResponse.json({ roleId: role.id, confirmTemplateId: needsConfirm ? templateId : null });
+    return NextResponse.json({ roleId: role.id, jdText, confirmTemplateId: needsConfirm ? templateId : null });
   } catch (error) {
     return handleError(error);
   }

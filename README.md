@@ -6,11 +6,13 @@ Stack: Next.js on Vercel, Supabase (database + login), Claude API (reads sheets,
 
 ## How it works
 
-1. **Set up a role**: title, job description (PDF, image or pasted text), and an evaluation sheet: a saved one, a new upload, or criteria suggested from the job description.
-2. **Confirm the sheet**: Claude reads the upload into sections, fields and a rating scale; the interviewer fixes anything it got wrong.
-3. **Record**: up to 3 minutes in the browser (typed notes as a fallback). Audio goes to the transcription API and is never stored.
-4. **Fill**: Claude fills every field from the transcript and must quote the notes word for word. Our code (`checkEvidence` in `src/lib/ai.ts`) drops any quote that isn't in the transcript and marks that field "Needs your check".
-5. **Review and export**: edit in place (autosaved), export PDF, copy as text, or create a read-only share link.
+Every account starts with ready-made roles, job descriptions and evaluation sheets (`src/lib/library.ts`), added the first time it opens the app.
+
+1. **Pick a role** under "New debrief": its job description loads with it. Or add a new role and upload or paste its job description (PDF, image or text).
+2. **Pick an evaluation sheet**: a saved one, an upload of your company's own sheet (Claude reads it into sections, fields and a rating scale), or criteria suggested from the job description. Every sheet can be edited.
+3. **Record or type**: up to 3 minutes in the browser, or typed notes. A voice note is turned into text first (`/api/transcribe`) and the interviewer checks and fixes it. Audio is never stored.
+4. **Fill**: Claude fills every field from the checked notes and must quote them word for word. Our code (`checkEvidence` in `src/lib/ai.ts`) drops any quote that isn't in the notes and marks that field "Needs your check".
+5. **Preview and edit**: the filled sheet opens in the sheet's own layout. Switch to Edit to change any answer (autosaved), then export a PDF, copy as text, or create a read-only share link.
 
 ## Setup (about 15 minutes)
 

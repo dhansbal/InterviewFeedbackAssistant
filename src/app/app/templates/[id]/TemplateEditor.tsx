@@ -28,11 +28,13 @@ export function TemplateEditor({
   initialName,
   initial,
   roleId,
+  next = null,
 }: {
   id: string;
   initialName: string;
   initial: TemplateStructure;
   roleId: string | null;
+  next?: string | null;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -69,7 +71,7 @@ export function TemplateEditor({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Could not save. Try again.");
       startNavProgress();
-      router.push(roleId ? `/app/roles/${roleId}` : "/app");
+      router.push(next ?? (roleId ? `/app/roles/${roleId}` : "/app"));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save. Try again.");
       setBusy(false);

@@ -49,10 +49,10 @@ function TryDebrief() {
         </div>
       </div>
       <Link
-        href="/?ref=share"
+        href="/?ref=share#how"
         className="mt-5 inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-indigo-700 shadow transition hover:bg-indigo-50 active:scale-[0.98] md:mt-0 md:w-auto"
       >
-        Try Debrief free <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
+        See how it works <LinkIcon icon={<ArrowRight className="size-4" aria-hidden />} />
       </Link>
     </aside>
   );
