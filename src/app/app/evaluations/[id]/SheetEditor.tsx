@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Copy, Download, Eye, Link2, LoaderCircle, Mic, Pencil, Share2, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Copy, Download, Eye, History, Link2, LoaderCircle, Mic, Pencil, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EvaluationHeader } from "@/components/EvaluationHeader";
@@ -9,6 +9,7 @@ import { SheetView, sheetAsText } from "@/components/SheetView";
 import { Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { formatDate } from "@/lib/scores";
 import type { EvaluationResult, TemplateStructure } from "@/lib/types";
+import { RefineFeedback } from "./RefineFeedback";
 
 type Props = {
   id: string;
@@ -29,7 +30,9 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
   const [shareBusy, setShareBusy] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<"preview" | "edit">("preview");
-  const editing = mode === "edit";
+  const [textView, setTextView] = useState<"refined" | "original">("refined");
+  const original = textView === "original" ? result.original : undefined;
+  const editing = mode === "edit" && !original;
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
@@ -178,9 +181,30 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
           </p>
         </div>
 
+        <RefineFeedback id={id} result={result} onResult={setResult} view={textView} onView={setTextView} />
+
         {editing && <Card className="print:hidden">{recommendationEditor}</Card>}
 
-        {editing ? (
+        {original ? (
+          <>
+            <p className="animate-rise flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-800 ring-1 ring-inset ring-amber-200 print:hidden">
+              <History className="size-4 shrink-0" aria-hidden /> You&apos;re viewing the AI&apos;s original text. Exports and shares use the refined version.
+            </p>
+            <div className="print:hidden">
+              <SheetView
+                template={template}
+                result={{
+                  ...result,
+                  summary: original.summary,
+                  fields: result.fields.map((f) => (f.field_id in original.texts ? { ...f, text: original.texts[f.field_id] } : f)),
+                }}
+              />
+            </div>
+            <div className="hidden print:block">
+              <SheetView template={template} result={result} />
+            </div>
+          </>
+        ) : editing ? (
           <SheetView template={template} result={result} onChange={setResult} />
         ) : (
           <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} />

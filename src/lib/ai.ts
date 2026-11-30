@@ -9,6 +9,7 @@ import {
   TemplateStructure,
   type CheckedField,
   type EvaluationResult,
+  type Refinement,
   type UploadedInput,
 } from "./types";
 
@@ -222,6 +223,63 @@ export function checkEvidence(
       };
     });
   return { fields, summary: filled.summary, recommendation: filled.recommendation };
+}
+
+const RefinedText = z.object({
+  summary: z.string().describe("the rewritten summary"),
+  fields: z
+    .array(z.object({ field_id: z.string(), text: z.string().nullable() }))
+    .describe("every field that had text, with its rewritten text; null only if the instruction asks to remove it"),
+  reply: z.string().describe("one short sentence telling the interviewer what you changed"),
+});
+
+/**
+ * Rewrites the sheet's written feedback (the summary and each field's text) to
+ * follow the interviewer's instruction. Ratings, choices and the recommendation
+ * are never changed, and nothing may be added that is not in the notes.
+ */
+export async function refineFeedback(
+  template: TemplateStructure,
+  transcript: string,
+  result: EvaluationResult,
+  instruction: string,
+  history: Refinement[],
+): Promise<{ summary: string; texts: Record<string, string | null>; reply: string }> {
+  const labels = new Map(template.sections.flatMap((s) => s.fields).map((f) => [f.id, f]));
+  const current = result.fields
+    .filter((f) => f.text)
+    .map((f) => ({ field_id: f.field_id, label: labels.get(f.field_id)?.label ?? f.field_id, type: labels.get(f.field_id)?.type, rating: f.rating, choice: f.choice, text: f.text }));
+  const out = await ask({
+    system: [
+      "You help an interviewer refine the written feedback on an interview evaluation sheet.",
+      "Rewrite the summary and the field texts to follow the interviewer's instruction.",
+      "Use only facts from the interviewer's notes. Never invent examples, numbers or opinions that are not in the notes.",
+      "If the instruction asks for detail the notes do not contain, keep what the notes support and say so in your reply.",
+      "Do not change ratings, choices or the overall recommendation, and keep the text consistent with them.",
+      "Keep the interviewer's voice. Return every field you were given, with its field_id, even if its text is unchanged.",
+    ].join(" "),
+    content: [
+      {
+        type: "text",
+        text: [
+          `<interviewer_notes>\n${transcript}\n</interviewer_notes>`,
+          `<overall_recommendation>${result.recommendation}</overall_recommendation>`,
+          `<current_summary>\n${result.summary}\n</current_summary>`,
+          `<current_fields>\n${JSON.stringify(current)}\n</current_fields>`,
+          history.length ? `<earlier_instructions>\n${history.map((h) => `- ${h.instruction}`).join("\n")}\n</earlier_instructions>` : "",
+          `<instruction>\n${instruction}\n</instruction>`,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
+    ],
+    schema: RefinedText,
+    effort: "low",
+  });
+  const allowed = new Set(current.map((f) => f.field_id));
+  const texts: Record<string, string | null> = {};
+  for (const f of out.fields) if (allowed.has(f.field_id)) texts[f.field_id] = f.text?.trim() || null;
+  return { summary: out.summary.trim() || result.summary, texts, reply: out.reply.trim() };
 }
 
 let openaiClient: OpenAI | null = null;

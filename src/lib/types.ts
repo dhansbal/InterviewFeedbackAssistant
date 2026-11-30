@@ -61,10 +61,18 @@ export type CheckedField = z.infer<typeof FilledField> & {
   edited: boolean;
 };
 
+/** The AI's text before the first refinement, kept so the interviewer can compare or revert. */
+export type OriginalText = { summary: string; texts: Record<string, string | null> };
+
+/** One turn of the "Refine feedback" chat. */
+export type Refinement = { instruction: string; reply: string; at: string };
+
 export type EvaluationResult = {
   fields: CheckedField[];
   summary: string;
   recommendation: string;
+  original?: OriginalText;
+  refinements?: Refinement[];
 };
 
 export type UploadedInput =
