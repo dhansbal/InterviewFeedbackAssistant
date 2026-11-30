@@ -17,9 +17,11 @@ type Props = {
   onRequestEdit?: () => void;
   /** Inline AI "Refine" control under a written answer (target is a field_id or "summary"). */
   renderRefine?: (target: string, label: string) => ReactNode;
+  /** A mic to record a voice note for one field and fill its text. */
+  renderDictate?: (fieldId: string, label: string, compact?: boolean) => ReactNode;
 };
 
-export function SheetView({ template, result, onChange, showSummary = true, onRequestEdit, renderRefine }: Props) {
+export function SheetView({ template, result, onChange, showSummary = true, onRequestEdit, renderRefine, renderDictate }: Props) {
   const editable = Boolean(onChange);
   const [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set());
   const byId = new Map(result.fields.map((f) => [f.field_id, f]));
@@ -124,14 +126,19 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
               <textarea
                 className={`${inputClass} mt-3 min-h-24 text-[15px] print:hidden`}
                 value={f.text ?? ""}
-                placeholder="Not covered in your notes. Add it here if you remember."
+                placeholder={renderDictate ? "Not covered in your notes. Type it, or tap Record and say it." : "Not covered in your notes. Add it here if you remember."}
                 onChange={(e) => update(tf.id, { text: e.target.value || null, assessed: Boolean(e.target.value) })}
                 aria-label={tf.label}
               />
+              {renderDictate && !f.text && <div className="mt-1.5 flex justify-end">{renderDictate(tf.id, tf.label)}</div>}
               {f.text && <p className="mt-1 hidden whitespace-pre-wrap print:block">{f.text}</p>}
             </>
           ) : (
-            f.text && <p className="mt-2 whitespace-pre-wrap text-slate-800">{f.text}</p>
+            f.text ? (
+              <p className="mt-2 whitespace-pre-wrap text-slate-800">{f.text}</p>
+            ) : (
+              renderDictate && <div className="mt-2">{renderDictate(tf.id, tf.label)}</div>
+            )
           ))}
 
         {tf.type !== "text" &&
@@ -145,13 +152,16 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
             </button>
           ) : editable ? (
             <>
-              <input
-                className={`${inputClass} mt-3 py-2 text-sm print:hidden`}
-                value={f.text ?? ""}
-                placeholder={notAssessed ? "Missed it in your notes? Add what you remember" : "Add a note (optional)"}
-                onChange={(e) => update(tf.id, { text: e.target.value || null, assessed: Boolean(e.target.value) || f.rating !== null || f.choice !== null })}
-                aria-label={`${tf.label} note`}
-              />
+              <div className="mt-3 flex items-start gap-2 print:hidden">
+                <input
+                  className={`${inputClass} min-w-0 flex-1 py-2 text-sm`}
+                  value={f.text ?? ""}
+                  placeholder={notAssessed ? "Missed it in your notes? Add what you remember" : "Add a note (optional)"}
+                  onChange={(e) => update(tf.id, { text: e.target.value || null, assessed: Boolean(e.target.value) || f.rating !== null || f.choice !== null })}
+                  aria-label={`${tf.label} note`}
+                />
+                {renderDictate && !f.text && <span className="pt-1.5">{renderDictate(tf.id, tf.label, true)}</span>}
+              </div>
               {f.text && <p className="mt-1 hidden text-sm print:block">{f.text}</p>}
             </>
           ) : (
