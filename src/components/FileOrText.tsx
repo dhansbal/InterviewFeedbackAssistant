@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { inputClass } from "@/components/ui";
 import {
   ACCEPTED_FILE_TYPES,
-  MAX_UPLOAD_BYTES,
   MAX_UPLOAD_LABEL,
   fileProblem,
   fileTypeLabel,
@@ -26,7 +25,6 @@ function SelectedFile({ file, onRemove }: { file: File; onRemove: () => void }) 
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const pct = Math.min(100, Math.round((file.size / MAX_UPLOAD_BYTES) * 100));
   return (
     <div
       className={`mt-2 rounded-xl border px-4 py-3 ${problem ? "border-rose-200 bg-rose-50/60" : "border-blue-200 bg-blue-50/50"}`}
@@ -61,9 +59,6 @@ function SelectedFile({ file, onRemove }: { file: File; onRemove: () => void }) 
         <button type="button" onClick={onRemove} className="rounded-lg p-1.5 text-slate-500 hover:bg-white" aria-label={`Remove ${file.name}`}>
           <X className="size-4" aria-hidden />
         </button>
-      </div>
-      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white" aria-hidden>
-        <div className={`h-full rounded-full ${problem ? "bg-rose-500" : "bg-blue-500"}`} style={{ width: `${Math.max(pct, 2)}%` }} />
       </div>
       {problem && (
         <p role="alert" className="mt-2 text-xs font-medium text-rose-700">

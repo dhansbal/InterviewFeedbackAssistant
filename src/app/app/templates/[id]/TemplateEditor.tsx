@@ -4,7 +4,7 @@ import { Check, Plus, Trash } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/components/pending";
 import { useState } from "react";
-import { ActionBar, Card, ErrorNote, inputClass, primaryButton } from "@/components/ui";
+import { ActionBar, Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { SKILLS_SECTION } from "@/lib/library";
 import type { TemplateField, TemplateStructure } from "@/lib/types";
 
@@ -30,18 +30,22 @@ export function TemplateEditor({
   initial,
   roleId,
   next = null,
+  deletable = false,
 }: {
   id: string;
   initialName: string;
   initial: TemplateStructure;
   roleId: string | null;
   next?: string | null;
+  /** Custom templates can be deleted; pre-defined ones can't. */
+  deletable?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [tpl, setTpl] = useState<TemplateStructure>(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const fields = tpl.sections.flatMap((s) => s.fields);
   const counts = fields.reduce<Record<string, number>>((acc, f) => ({ ...acc, [f.type]: (acc[f.type] ?? 0) + 1 }), {});
@@ -78,6 +82,50 @@ export function TemplateEditor({
       setBusy(false);
     }
   }
+
+  async function remove() {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/templates/${id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not delete. Try again.");
+      startNavProgress();
+      router.push("/app/sheets");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete. Try again.");
+      setBusy(false);
+      setConfirmDelete(false);
+    }
+  }
+
+  const deleteBlock = deletable && (
+    <Card className="!p-4">
+      {confirmDelete ? (
+        <div className="space-y-3">
+          <p className="text-sm text-slate-700">Delete &ldquo;{name || initialName}&rdquo;? Evaluations already filled with it keep their copy.</p>
+          <div className="flex gap-2">
+            <button type="button" className={`${secondaryButton} flex-1`} onClick={() => setConfirmDelete(false)} disabled={busy}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+              onClick={remove}
+              disabled={busy}
+            >
+              <Trash className="size-4" aria-hidden /> {busy ? "Deleting…" : "Delete"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="inline-flex items-center gap-1.5 text-sm font-medium text-rose-600 hover:underline" onClick={() => setConfirmDelete(true)}>
+          <Trash className="size-4" aria-hidden /> Delete this template
+        </button>
+      )}
+    </Card>
+  );
 
   const saveButton = (
     <button className={`${primaryButton} lg:!w-full`} onClick={save} disabled={busy || fields.length === 0}>
@@ -223,6 +271,7 @@ export function TemplateEditor({
           </div>
         </Card>
         <div className="hidden lg:block">{saveButton}</div>
+        {deleteBlock}
       </aside>
 
       <div className="lg:hidden">
