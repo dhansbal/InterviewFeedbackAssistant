@@ -1,8 +1,8 @@
-import { Briefcase, ListChecks, MapPin, Mic, Plus, Users } from "lucide-react";
+import { Briefcase, ListChecks, Mic, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
 import { Page, PageHeader, headerButton } from "@/components/ui";
-import { jdMeta, jdSummary } from "@/lib/jd";
+import { jdSummary } from "@/lib/jd";
 import { ensureLibrary } from "@/lib/library-seed";
 import { getUser } from "@/lib/supabase/server";
 import { TemplateStructure } from "@/lib/types";
@@ -33,10 +33,8 @@ export default async function RolesPage() {
       jd: r.jd_text as string,
       skills: tpl?.source === "skills" ? (TemplateStructure.safeParse(tpl.structure).data?.sections.flatMap((x) => x.fields.map((f) => f.label)) ?? []) : [],
       count: (r.evaluations as unknown as { count: number }[])?.[0]?.count ?? 0,
-      meta: jdMeta(r.title, r.jd_text),
     };
   });
-  roles.sort((a, b) => (a.meta?.department ?? "~").localeCompare(b.meta?.department ?? "~") || a.title.localeCompare(b.title));
 
   return (
     <Page width="wide">
@@ -56,17 +54,8 @@ export default async function RolesPage() {
                 <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent sm:flex">
                   <Briefcase className="size-4" aria-hidden />
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">{r.meta?.department ?? "Role"}</span>
+                <span className="min-w-0 self-center">
                   <span className="block text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">{r.title}</span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-                    {r.meta?.level && <span>{r.meta.level}</span>}
-                    {r.meta?.location && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3" aria-hidden /> {r.meta.location}
-                      </span>
-                    )}
-                  </span>
                 </span>
               </span>
               <span className="mt-3 hidden text-sm leading-relaxed text-slate-600 sm:line-clamp-2">
@@ -79,7 +68,7 @@ export default async function RolesPage() {
                 <span className="truncate">
                   {r.skills.length ? (
                     <>
-                      {r.skills.length} skills<span className="hidden sm:inline">: {r.skills.join(", ")}</span>
+                      {r.skills.length} skills: {r.skills.join(", ")}
                     </>
                   ) : (
                     "No skills yet"

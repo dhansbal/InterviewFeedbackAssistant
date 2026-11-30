@@ -5,7 +5,6 @@ import { JdView } from "@/components/JdView";
 import { PhoneCollapse } from "@/components/PhoneCollapse";
 import { LinkIcon } from "@/components/pending";
 import { Avatar, BackLink, Page, PageHeader, Tag, primaryButton } from "@/components/ui";
-import { jdMeta } from "@/lib/jd";
 import { roundOf } from "@/lib/library";
 import { formatDate, recommendationTone } from "@/lib/scores";
 import { getUser } from "@/lib/supabase/server";
@@ -27,7 +26,6 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
   const tpl = Array.isArray(role.templates) ? role.templates[0] : role.templates;
   const parsed = TemplateStructure.safeParse(tpl?.structure);
   const skills = tpl?.source === "skills" && parsed.success ? parsed.data.sections.flatMap((s) => s.fields) : [];
-  const meta = jdMeta(role.title, role.jd_text);
 
   const { data: evaluations } = await supabase
     .from("evaluations")
@@ -45,9 +43,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
     <Page>
       <BackLink href="/app/roles">Roles</BackLink>
       <PageHeader
-        eyebrow={meta?.department ?? "Role"}
         title={role.title}
-        description={meta ? [meta.level, meta.location].filter(Boolean).join(" · ") : undefined}
         actions={start}
       />
 

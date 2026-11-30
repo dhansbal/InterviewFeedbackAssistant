@@ -392,7 +392,6 @@ export const libraryRoles: LibraryRole[] = [
 export const librarySkillSets: TemplateStructure[] = libraryRoles.map((r) => r.skills);
 
 /** Department, level and location for ready-made roles, by title. */
-export const roleMeta = new Map(libraryRoles.map((r) => [r.title, { department: r.department, level: r.level, location: r.location }]));
 
 /** Earlier ready-made sheets, replaced by the two templates and the skill sets. */
 export const legacyTemplateNames = [

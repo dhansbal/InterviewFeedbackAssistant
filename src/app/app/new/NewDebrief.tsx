@@ -8,7 +8,7 @@ import { FileOrText } from "@/components/FileOrText";
 import { JdView } from "@/components/JdView";
 import { startNavProgress } from "@/components/pending";
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
-import { jdMeta, jdSummary } from "@/lib/jd";
+import { jdSummary } from "@/lib/jd";
 import { ROUNDS, SKILLS_SECTION, TECHNICAL_TEMPLATE, composeSheet, templateForRound } from "@/lib/library";
 import { fileProblem } from "@/lib/limits";
 import type { TemplateStructure } from "@/lib/types";
@@ -190,7 +190,6 @@ export function NewDebrief({
   const skills = skillSet?.structure.sections.flatMap((s) => s.fields) ?? [];
   const composed = useMemo(() => (template ? composeSheet(template.structure, skillSet?.structure ?? null, round) : null), [template, skillSet, round]);
   const needsJd = !creatingRole && role !== null && (!role.jd_text.trim() || replaceJd);
-  const meta = role ? jdMeta(role.title, role.jd_text) : undefined;
 
   useEffect(() => {
     setError(null);
@@ -199,7 +198,7 @@ export function NewDebrief({
 
   const visibleRoles = useMemo(() => {
     const q = roleQuery.trim().toLowerCase();
-    return roles.filter((r) => !q || r.title.toLowerCase().includes(q) || jdMeta(r.title, r.jd_text)?.department.toLowerCase().includes(q));
+    return roles.filter((r) => !q || r.title.toLowerCase().includes(q));
   }, [roles, roleQuery]);
 
   const guide = useMemo(() => composed?.sections.filter((s) => s.fields.some((f) => f.type === "rating")) ?? [], [composed]);
@@ -366,7 +365,6 @@ export function NewDebrief({
         </div>
         <ul className="max-h-[22rem] divide-y divide-slate-100 overflow-y-auto" role="radiogroup" aria-label="Role">
           {visibleRoles.map((r) => {
-            const m = jdMeta(r.title, r.jd_text);
             const on = r.id === roleId;
             return (
               <li key={r.id}>
@@ -385,7 +383,6 @@ export function NewDebrief({
                     {on && <span className="size-1.5 rounded-full bg-white" />}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{r.title}</span>
-                  <span className="hidden shrink-0 text-xs text-slate-500 sm:inline">{m ? m.location : ""}</span>
                   {!r.jd_text.trim() && <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">No JD</span>}
                 </button>
               </li>
@@ -400,7 +397,6 @@ export function NewDebrief({
           <div className="flex items-start justify-between gap-3 p-4">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-ink">{role.title}</h2>
-              {meta && <p className="text-xs text-slate-500">{[meta.department, meta.level, meta.location].filter(Boolean).join(" · ")}</p>}
             </div>
             {role.jd_text.trim() && (
               <button type="button" className={linkButton} onClick={() => setReplaceJd(!replaceJd)}>
