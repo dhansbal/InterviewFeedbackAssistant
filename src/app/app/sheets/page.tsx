@@ -1,7 +1,8 @@
-import { FileText, Plus } from "lucide-react";
+import { FilePenLine, FileText, Plus } from "lucide-react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
-import { Page, PageHeader, Tag, headerButton } from "@/components/ui";
+import { Page, PageHeader, Tag, headerButton, liftCard } from "@/components/ui";
 import { SKILLS_SECTION, TECHNICAL_TEMPLATE } from "@/lib/library";
 import { ensureLibrary } from "@/lib/library-seed";
 import { getUser } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 const tag = (source: string) => (source === "library" ? { label: "Pre-defined", tone: "slate" as const } : { label: "Custom", tone: "indigo" as const });
 
-const card = "group flex h-full flex-col rounded-xl border border-slate-200 bg-white px-4 py-3 md:p-4 transition hover:border-accent/40 hover:shadow-[0_2px_8px_rgba(15,27,45,0.06)]";
+const card = `group flex h-full flex-col rounded-xl border border-slate-200 bg-white px-4 py-3 md:p-4 ${liftCard}`;
 
 export default async function SheetsPage() {
   const { supabase } = await getUser();
@@ -54,15 +55,15 @@ export default async function SheetsPage() {
       />
 
       <section className="mt-4 md:mt-6">
-        <ul className="grid gap-3 md:grid-cols-2">
-          {templates.map((t) => {
+        <ul className="stagger grid gap-3 md:grid-cols-2">
+          {templates.map((t, i) => {
             const source = tag(t.source);
             return (
-              <li key={t.id}>
+              <li key={t.id} style={{ "--i": i } as CSSProperties}>
                 <Link href={`/app/templates/${t.id}?next=/app/sheets`} className={card}>
                   <span className="flex items-start gap-3">
-                    <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent md:flex">
-                      <FileText className="size-4" aria-hidden />
+                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition group-hover:scale-105 md:size-9 ${t.source === "library" ? "bg-accent-soft text-accent" : "bg-violet-50 text-violet-600"}`}>
+                      {t.source === "library" ? <FileText className="size-4" aria-hidden /> : <FilePenLine className="size-4" aria-hidden />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold leading-snug text-ink group-hover:text-accent">{t.name}</span>
@@ -87,7 +88,7 @@ export default async function SheetsPage() {
                   <span className="hidden min-h-3.5 flex-1 md:block" />
                   <span className="hidden items-center gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 md:flex">
                     <span className="min-w-0 flex-1 truncate">{t.name === TECHNICAL_TEMPLATE.name ? "Technical Round 1 and 2" : /management/i.test(t.name) ? "Management Round" : "Any round"}</span>
-                    <span className="font-medium text-accent">Open</span>
+                    <span className="inline-flex items-center gap-0.5 font-medium text-accent">Open<span aria-hidden className="transition group-hover:translate-x-0.5">→</span></span>
                   </span>
                 </Link>
               </li>

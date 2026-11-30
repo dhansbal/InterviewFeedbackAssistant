@@ -1,7 +1,8 @@
 import { Briefcase, ListChecks, Plus, Users } from "lucide-react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
-import { Page, PageHeader, headerButton } from "@/components/ui";
+import { Page, PageHeader, headerButton, liftCard } from "@/components/ui";
 import { jdSummary } from "@/lib/jd";
 import { ensureLibrary } from "@/lib/library-seed";
 import { getUser } from "@/lib/supabase/server";
@@ -46,12 +47,12 @@ export default async function RolesPage() {
         hideDescriptionOnPhone
       />
 
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 md:mt-6 xl:grid-cols-3">
-        {roles.map((r) => (
-          <li key={r.id} className="group relative flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white transition hover:border-accent/40 hover:shadow-[0_2px_8px_rgba(15,27,45,0.06)]">
+      <ul className="stagger mt-4 grid gap-3 sm:grid-cols-2 md:mt-6 xl:grid-cols-3">
+        {roles.map((r, i) => (
+          <li key={r.id} style={{ "--i": i } as CSSProperties} className={`group relative flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white ${liftCard}`}>
             <Link href={`/app/roles/${r.id}`} className="flex flex-1 flex-col px-4 py-3 sm:p-4">
               <span className="flex items-start gap-3">
-                <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent sm:flex">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent transition group-hover:scale-105 sm:size-9">
                   <Briefcase className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0 self-center">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, Eye, Link2, LoaderCircle, Mic, Pencil, Share2, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Copy, Download, Eye, Link2, LoaderCircle, Mic, Pencil, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EvaluationHeader } from "@/components/EvaluationHeader";
@@ -145,7 +145,9 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
           subtitle={
             <>
               {template.name} · {formatDate(date)}
-              <span className={`print:hidden ${saveState === "error" ? "text-rose-600" : ""}`}> · {saveLabel}</span>
+              <span className={`ml-1 inline-flex items-center gap-1 align-middle print:hidden ${saveState === "error" ? "text-rose-600" : ""}`}>
+                · <SaveIcon state={saveState} /> {saveLabel}
+              </span>
             </>
           }
           result={result}
@@ -228,7 +230,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
         )}
         {notice && (
           <p className="animate-rise flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700">
-            <Check className="size-4" aria-hidden /> {notice}
+            <CircleCheck className="animate-pop size-4" aria-hidden /> {notice}
           </p>
         )}
       </aside>
@@ -236,8 +238,8 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
       {/* Phone: sticky actions, with share and copy in a bottom sheet */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200/80 bg-white/90 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-3 backdrop-blur lg:hidden print:hidden">
         {notice && (
-          <p className="mb-2 flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700">
-            <Check className="size-4" aria-hidden /> {notice}
+          <p className="animate-rise mb-2 flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700">
+            <CircleCheck className="animate-pop size-4" aria-hidden /> {notice}
           </p>
         )}
         <div className="mx-auto flex max-w-xl gap-2">
@@ -271,4 +273,10 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
       )}
     </div>
   );
+}
+
+function SaveIcon({ state }: { state: "saved" | "saving" | "error" }) {
+  if (state === "saving") return <LoaderCircle className="size-3.5 animate-spin" aria-hidden />;
+  if (state === "error") return <CircleAlert className="size-3.5" aria-hidden />;
+  return <CircleCheck key="ok" className="animate-pop size-3.5 text-emerald-600" aria-hidden />;
 }

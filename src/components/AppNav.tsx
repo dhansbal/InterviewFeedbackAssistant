@@ -1,14 +1,14 @@
 "use client";
 
-import { Mic } from "lucide-react";
+import { Briefcase, ClipboardList, FileText, Mic, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LinkIcon } from "./pending";
 
-const LINKS = [
-  { href: "/app", label: "Evaluations", short: "Evaluations", match: (p: string) => p === "/app" || p.startsWith("/app/evaluations") },
-  { href: "/app/roles", label: "Roles", short: "Roles", match: (p: string) => p.startsWith("/app/roles") },
-  { href: "/app/sheets", label: "Evaluation sheets", short: "Sheets", match: (p: string) => p.startsWith("/app/sheets") || p.startsWith("/app/templates") },
+const LINKS: { href: string; label: string; short: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
+  { href: "/app", label: "Evaluations", short: "Evaluations", icon: ClipboardList, match: (p: string) => p === "/app" || p.startsWith("/app/evaluations") },
+  { href: "/app/roles", label: "Roles", short: "Roles", icon: Briefcase, match: (p: string) => p.startsWith("/app/roles") },
+  { href: "/app/sheets", label: "Evaluation sheets", short: "Sheets", icon: FileText, match: (p: string) => p.startsWith("/app/sheets") || p.startsWith("/app/templates") },
 ];
 
 /** Section links: inline pills in the header on desktop. */
@@ -23,10 +23,11 @@ export function AppNav({ className = "" }: { className?: string }) {
             key={l.href}
             href={l.href}
             aria-current={on ? "page" : undefined}
-            className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${
+            className={`group inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${
               on ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-ink"
             }`}
           >
+            <l.icon className={`size-4 transition ${on ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"}`} aria-hidden />
             {l.label}
           </Link>
         );
@@ -47,10 +48,11 @@ export function AppTabs() {
             key={l.href}
             href={l.href}
             aria-current={on ? "page" : undefined}
-            className={`-mb-px border-b-2 py-2.5 text-center text-sm font-medium transition ${
+            className={`-mb-px inline-flex items-center justify-center gap-1.5 border-b-2 py-2.5 text-sm font-medium transition-colors active:bg-slate-50 ${
               on ? "border-accent text-accent" : "border-transparent text-slate-500 hover:text-ink"
             }`}
           >
+            <l.icon className="size-4" aria-hidden />
             {l.short}
           </Link>
         );

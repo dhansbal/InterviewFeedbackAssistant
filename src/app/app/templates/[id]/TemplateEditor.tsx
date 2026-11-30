@@ -1,26 +1,52 @@
 "use client";
 
-import { Check, Plus, Trash } from "lucide-react";
+import { AlignLeft, Check, ListChecks, LoaderCircle, Plus, Rows3, Scale, Star, ToggleRight, Trash, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/components/pending";
 import { useState } from "react";
-import { ActionBar, Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
-import { SKILLS_SECTION } from "@/lib/library";
+import { ActionBar, Card, ErrorNote, IconChip, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { DECISION, SKILLS_SECTION } from "@/lib/library";
 import type { TemplateField, TemplateStructure } from "@/lib/types";
 
 const TYPE_LABELS: Record<TemplateField["type"], string> = {
   rating: "Rating",
   text: "Text",
-  yes_no: "Yes / no",
-  recommendation: "Recommendation",
+  yes_no: "Yes / No",
+  recommendation: "Recommended / Rejected",
 };
 
-const TYPE_STYLES: Record<TemplateField["type"], string> = {
-  rating: "bg-blue-50 text-blue-700",
-  text: "bg-slate-100 text-slate-700",
-  yes_no: "bg-sky-50 text-sky-700",
-  recommendation: "bg-emerald-50 text-emerald-700",
+const TYPE_ICONS: Record<TemplateField["type"], { icon: LucideIcon; tone: "blue" | "slate" | "green" | "amber" }> = {
+  rating: { icon: Star, tone: "amber" },
+  text: { icon: AlignLeft, tone: "slate" },
+  yes_no: { icon: ToggleRight, tone: "blue" },
+  recommendation: { icon: Scale, tone: "green" },
 };
+
+function TypeIcon({ type }: { type: TemplateField["type"] }) {
+  const { icon: Icon, tone } = TYPE_ICONS[type];
+  return (
+    <IconChip key={type} tone={tone} className="size-8">
+      <Icon className="size-4" aria-hidden />
+    </IconChip>
+  );
+}
+
+const COUNT_LABELS: Record<TemplateField["type"], string> = { rating: "rating", text: "text", yes_no: "yes / no", recommendation: "decision" };
+
+/** Skills are always ratings; choice fields always offer Yes/No or Recommended/Rejected. */
+function normalize(tpl: TemplateStructure, skillsOnly: boolean): TemplateStructure {
+  return {
+    ...tpl,
+    sections: tpl.sections.map((s) => ({
+      ...s,
+      fields: s.fields.map((f) => {
+        if (skillsOnly || s.title === SKILLS_SECTION) return { ...f, type: "rating" as const, options: [] };
+        if (f.type === "recommendation") return { ...f, options: DECISION };
+        return { ...f, options: [] };
+      }),
+    })),
+  };
+}
 
 const newFieldId = () => `field_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -31,6 +57,7 @@ export function TemplateEditor({
   roleId,
   next = null,
   deletable = false,
+  skillsOnly = false,
 }: {
   id: string;
   initialName: string;
@@ -39,6 +66,8 @@ export function TemplateEditor({
   next?: string | null;
   /** Custom templates can be deleted; pre-defined ones can't. */
   deletable?: boolean;
+  /** A role's skill set: every skill is a rating, so there's no type to pick. */
+  skillsOnly?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -71,7 +100,7 @@ export function TemplateEditor({
       const res = await fetch(`/api/templates/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, structure: { ...tpl, name } }),
+        body: JSON.stringify({ name, structure: { ...normalize(tpl, skillsOnly), name } }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Could not save. Try again.");
@@ -129,7 +158,7 @@ export function TemplateEditor({
 
   const saveButton = (
     <button className={`${primaryButton} lg:!w-full`} onClick={save} disabled={busy || fields.length === 0}>
-      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : "Looks right, save evaluation sheet"}
+      {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />} {busy ? "Saving…" : skillsOnly ? "Save skills" : "Looks right, save evaluation sheet"}
     </button>
   );
 
@@ -138,7 +167,8 @@ export function TemplateEditor({
       <div className="space-y-3 md:space-y-5">
         {tpl.sections.map((section, si) => (
           <Card key={si} className="!p-0">
-            <div className="border-b border-slate-100 px-4 py-2.5 md:px-6 md:py-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5 md:px-6 md:py-3">
+              {section.title === SKILLS_SECTION || skillsOnly ? <ListChecks className="size-4 shrink-0 text-accent" aria-hidden /> : <Rows3 className="size-4 shrink-0 text-slate-400" aria-hidden />}
               <input
                 className="w-full rounded-md bg-transparent py-1 text-xs font-semibold uppercase tracking-wider text-slate-500 focus:bg-slate-50 focus:px-2 focus:outline-none"
                 value={section.title}
@@ -151,61 +181,40 @@ export function TemplateEditor({
             )}
             <ul className="divide-y divide-slate-100">
               {section.fields.map((field, fi) => (
-                <li key={field.id} className="px-4 py-3 md:px-6 md:py-4">
-                  <div className="flex items-start gap-3">
-                    <div className="min-w-0 flex-1 space-y-2.5">
+                <li key={field.id} className="px-4 py-3 transition-colors hover:bg-slate-50/60 md:px-6 md:py-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <span className="hidden sm:block"><TypeIcon type={field.type} /></span>
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <input
-                        className={`${inputClass} py-2.5`}
+                        className={`${inputClass} min-w-0 flex-1 py-2.5`}
                         value={field.label}
                         placeholder="Field label, e.g. Problem solving"
                         aria-label="Field label"
                         onChange={(e) => setField(si, fi, { label: e.target.value })}
                       />
-                      <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-1.5" role="radiogroup" aria-label="Field type">
-                        {(Object.keys(TYPE_LABELS) as TemplateField["type"][]).map((t) => (
-                          <button
-                            key={t}
-                            type="button"
-                            role="radio"
-                            aria-checked={field.type === t}
-                            onClick={() =>
-                              setField(si, fi, {
-                                type: t,
-                                options:
-                                  t === "recommendation" && field.options.length === 0
-                                    ? ["Recommended", "Rejected"]
-                                    : field.options,
-                              })
-                            }
-                            className={`rounded-full px-1 py-1 text-xs font-medium transition sm:px-3 ${
-                              field.type === t ? `${TYPE_STYLES[t]} ring-1 ring-inset ring-current` : "text-slate-500 hover:bg-slate-100"
-                            }`}
-                          >
-                            {t === "recommendation" ? (
-                              <>
-                                <span className="sm:hidden">Decision</span>
-                                <span className="hidden sm:inline">{TYPE_LABELS[t]}</span>
-                              </>
-                            ) : (
-                              TYPE_LABELS[t]
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                      {field.type === "recommendation" && (
-                        <input
-                          className={`${inputClass} py-2 text-sm`}
-                          value={field.options.join(", ")}
-                          aria-label="Recommendation options, comma separated"
-                          placeholder="Options, comma separated"
-                          onChange={(e) => setField(si, fi, { options: e.target.value.split(",").map((o) => o.trim()).filter(Boolean) })}
-                        />
+                      {!skillsOnly && section.title !== SKILLS_SECTION && (
+                        <select
+                          className={`${inputClass} !w-28 shrink-0 py-2.5 text-sm sm:!w-48`}
+                          value={field.type}
+                          aria-label="Field type"
+                          title="Field type"
+                          onChange={(e) => {
+                            const t = e.target.value as TemplateField["type"];
+                            setField(si, fi, { type: t, options: t === "recommendation" ? DECISION : [] });
+                          }}
+                        >
+                          {(Object.keys(TYPE_LABELS) as TemplateField["type"][]).map((t) => (
+                            <option key={t} value={t}>
+                              {TYPE_LABELS[t]}
+                            </option>
+                          ))}
+                        </select>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => removeField(si, fi)}
-                      className="mt-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                      className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 active:scale-90"
                       aria-label={`Remove ${field.label || "field"}`}
                     >
                       <Trash className="size-4" aria-hidden />
@@ -215,8 +224,8 @@ export function TemplateEditor({
               ))}
             </ul>
             <div className="border-t border-slate-100 px-5 py-3 md:px-6">
-              <button type="button" onClick={() => addField(si)} className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline">
-                <Plus className="size-4" aria-hidden /> Add field
+              <button type="button" onClick={() => addField(si)} className="group inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-blue-600 transition hover:underline active:scale-95">
+                <Plus className="size-4 transition group-hover:rotate-90" aria-hidden /> Add field
               </button>
             </div>
           </Card>
@@ -227,10 +236,10 @@ export function TemplateEditor({
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <Card>
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Evaluation sheet name</span>
+            <span className="text-sm font-medium text-slate-700">{skillsOnly ? "Skill set name" : "Evaluation sheet name"}</span>
             <input className={`${inputClass} mt-2`} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <div className="mt-5">
+          <div className={skillsOnly ? "hidden" : "mt-5"}>
             <span className="text-sm font-medium text-slate-700">Rating scale</span>
             <div className="mt-2 flex items-center gap-2">
               <input
@@ -265,7 +274,7 @@ export function TemplateEditor({
             </p>
             <p className="mt-1">
               {Object.entries(counts)
-                .map(([t, n]) => `${n} ${TYPE_LABELS[t as TemplateField["type"]].toLowerCase()}`)
+                .map(([t, n]) => `${n} ${COUNT_LABELS[t as TemplateField["type"]]}`)
                 .join(" · ")}
             </p>
           </div>

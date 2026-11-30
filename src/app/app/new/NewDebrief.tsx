@@ -398,11 +398,6 @@ export function NewDebrief({
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-ink">{role.title}</h2>
             </div>
-            {role.jd_text.trim() && (
-              <button type="button" className={linkButton} onClick={() => setReplaceJd(!replaceJd)}>
-                {replaceJd ? "Keep current JD" : (<><Upload className="size-4" aria-hidden /> Replace JD</>)}
-              </button>
-            )}
           </div>
           <div className="border-t border-slate-100 px-4 py-3">
             {needsJd ? (
