@@ -1,4 +1,4 @@
-import { Briefcase, ListChecks, Mic, Plus, Users } from "lucide-react";
+import { Briefcase, ListChecks, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
 import { Page, PageHeader, headerButton } from "@/components/ui";
@@ -78,9 +78,6 @@ export default async function RolesPage() {
               <span className="inline-flex shrink-0 items-center gap-1" title="Candidates evaluated">
                 <Users className="size-3.5" aria-hidden /> {r.count}
               </span>
-              <Link href={`/app/new?role=${r.id}`} className="inline-flex shrink-0 items-center gap-1 font-medium text-accent hover:underline">
-                <Mic className="size-3.5" aria-hidden /> Debrief
-              </Link>
             </div>
           </li>
         ))}

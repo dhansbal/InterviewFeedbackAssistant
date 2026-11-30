@@ -1,10 +1,10 @@
-import { ChevronRight, FileText, ListChecks, Mic, Pencil, Plus, Users } from "lucide-react";
+import { ChevronRight, FileText, ListChecks, Pencil, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JdView } from "@/components/JdView";
 import { PhoneCollapse } from "@/components/PhoneCollapse";
 import { LinkIcon } from "@/components/pending";
-import { Avatar, BackLink, Page, PageHeader, Tag, primaryButton } from "@/components/ui";
+import { Avatar, BackLink, Page, PageHeader, Tag } from "@/components/ui";
 import { roundOf } from "@/lib/library";
 import { formatDate, recommendationTone } from "@/lib/scores";
 import { getUser } from "@/lib/supabase/server";
@@ -33,19 +33,10 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
     .eq("role_id", id)
     .order("created_at", { ascending: false });
 
-  const start = (
-    <Link href={`/app/new?role=${role.id}`} className={primaryButton}>
-      <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> New debrief
-    </Link>
-  );
-
   return (
     <Page>
       <BackLink href="/app/roles">Roles</BackLink>
-      <PageHeader
-        title={role.title}
-        actions={start}
-      />
+      <PageHeader title={role.title} />
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:mt-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
         <section className="order-last rounded-xl border border-slate-200 bg-white lg:order-none">
@@ -53,7 +44,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
             <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <FileText className="size-4 text-slate-400" aria-hidden /> Job description
             </h2>
-            <Link href={`/app/new?role=${role.id}&jd=replace`} className={linkClass}>
+            <Link href={`/app/roles/${role.id}/jd`} className={linkClass}>
               <Pencil className="size-3.5" aria-hidden /> {role.jd_text.trim() ? "Replace" : "Add"}
             </Link>
           </div>
@@ -105,7 +96,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
               <span className="ml-auto text-xs font-normal text-slate-500">{evaluations?.length ?? 0}</span>
             </h2>
             {!evaluations?.length ? (
-              <p className="px-4 py-4 md:px-5 text-sm text-slate-500">No debriefs yet.</p>
+              <p className="px-4 py-4 md:px-5 text-sm text-slate-500">No candidates evaluated yet.</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {evaluations.map((e) => (
