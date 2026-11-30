@@ -87,10 +87,10 @@ export function TemplateEditor({
 
   return (
     <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-      <div className="space-y-5">
+      <div className="space-y-3 md:space-y-5">
         {tpl.sections.map((section, si) => (
           <Card key={si} className="!p-0">
-            <div className="border-b border-slate-100 px-5 py-3 md:px-6">
+            <div className="border-b border-slate-100 px-4 py-2.5 md:px-6 md:py-3">
               <input
                 className="w-full rounded-md bg-transparent py-1 text-xs font-semibold uppercase tracking-wider text-slate-500 focus:bg-slate-50 focus:px-2 focus:outline-none"
                 value={section.title}
@@ -103,7 +103,7 @@ export function TemplateEditor({
             )}
             <ul className="divide-y divide-slate-100">
               {section.fields.map((field, fi) => (
-                <li key={field.id} className="px-5 py-4 md:px-6">
+                <li key={field.id} className="px-4 py-3 md:px-6 md:py-4">
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <input
@@ -113,7 +113,7 @@ export function TemplateEditor({
                         aria-label="Field label"
                         onChange={(e) => setField(si, fi, { label: e.target.value })}
                       />
-                      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Field type">
+                      <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-1.5" role="radiogroup" aria-label="Field type">
                         {(Object.keys(TYPE_LABELS) as TemplateField["type"][]).map((t) => (
                           <button
                             key={t}
@@ -129,11 +129,18 @@ export function TemplateEditor({
                                     : field.options,
                               })
                             }
-                            className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                            className={`rounded-full px-1 py-1 text-xs font-medium transition sm:px-3 ${
                               field.type === t ? `${TYPE_STYLES[t]} ring-1 ring-inset ring-current` : "text-slate-500 hover:bg-slate-100"
                             }`}
                           >
-                            {TYPE_LABELS[t]}
+                            {t === "recommendation" ? (
+                              <>
+                                <span className="sm:hidden">Decision</span>
+                                <span className="hidden sm:inline">{TYPE_LABELS[t]}</span>
+                              </>
+                            ) : (
+                              TYPE_LABELS[t]
+                            )}
                           </button>
                         ))}
                       </div>

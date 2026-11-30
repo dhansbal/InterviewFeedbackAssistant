@@ -1,7 +1,7 @@
 import { Briefcase, ListChecks, MapPin, Mic, Plus, Users } from "lucide-react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
-import { ActionBar, Page, PageHeader, primaryButton } from "@/components/ui";
+import { Page, PageHeader, headerButton } from "@/components/ui";
 import { jdMeta, jdSummary } from "@/lib/jd";
 import { ensureLibrary } from "@/lib/library-seed";
 import { getUser } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 function AddRole() {
   return (
-    <Link href="/app/new?add=role" className={primaryButton}>
+    <Link href="/app/new?add=role" className={headerButton}>
       <LinkIcon icon={<Plus className="size-4" aria-hidden />} /> Add role
     </Link>
   );
@@ -44,14 +44,16 @@ export default async function RolesPage() {
         title="Roles"
         description={`${roles.length} open roles. Each holds its job description and the skills to rate.`}
         actions={<AddRole />}
+        actionsOnPhone
+        hideDescriptionOnPhone
       />
 
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 md:mt-6 xl:grid-cols-3">
         {roles.map((r) => (
           <li key={r.id} className="group relative flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white transition hover:border-accent/40 hover:shadow-[0_2px_8px_rgba(15,27,45,0.06)]">
-            <Link href={`/app/roles/${r.id}`} className="flex flex-1 flex-col p-4">
+            <Link href={`/app/roles/${r.id}`} className="flex flex-1 flex-col px-4 py-3 sm:p-4">
               <span className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent sm:flex">
                   <Briefcase className="size-4" aria-hidden />
                 </span>
                 <span className="min-w-0">
@@ -67,14 +69,22 @@ export default async function RolesPage() {
                   </span>
                 </span>
               </span>
-              <span className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">
+              <span className="mt-3 hidden text-sm leading-relaxed text-slate-600 sm:line-clamp-2">
                 {r.jd.trim() ? jdSummary(r.jd) : <span className="text-amber-700">No job description yet. Add one so evaluations have context.</span>}
               </span>
             </Link>
-            <div className="flex min-w-0 items-center gap-3 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+            <div className="flex min-w-0 items-center gap-3 border-t border-slate-100 px-4 py-2 text-xs text-slate-500 sm:py-2.5">
               <span className="inline-flex min-w-0 flex-1 items-center gap-1.5" title={r.skills.join(", ")}>
                 <ListChecks className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{r.skills.length ? `${r.skills.length} skills: ${r.skills.join(", ")}` : "No skills yet"}</span>
+                <span className="truncate">
+                  {r.skills.length ? (
+                    <>
+                      {r.skills.length} skills<span className="hidden sm:inline">: {r.skills.join(", ")}</span>
+                    </>
+                  ) : (
+                    "No skills yet"
+                  )}
+                </span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1" title="Candidates evaluated">
                 <Users className="size-3.5" aria-hidden /> {r.count}
@@ -86,10 +96,6 @@ export default async function RolesPage() {
           </li>
         ))}
       </ul>
-
-      <ActionBar desktop={false}>
-        <AddRole />
-      </ActionBar>
     </Page>
   );
 }

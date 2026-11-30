@@ -12,6 +12,9 @@ export const primaryButton = `${buttonBase} w-full bg-accent px-4 py-3 text-sm t
 
 export const secondaryButton = `${buttonBase} border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50`;
 
+/** A page's main action in its header: compact on phones, full size on desktop. */
+export const headerButton = `${buttonBase} shrink-0 bg-accent-soft px-3 py-2 text-sm text-accent hover:bg-blue-100 md:bg-accent md:px-4 md:py-2.5 md:text-white md:shadow-sm md:hover:bg-accent-strong`;
+
 export const ghostButton = `${buttonBase} px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900`;
 
 export const inputClass =
@@ -42,7 +45,7 @@ export function Logo({ href = "/" }: { href?: string }) {
 
 export function Page({ children, width = "wide" }: { children: ReactNode; width?: "narrow" | "medium" | "wide" }) {
   const max = { narrow: "max-w-xl", medium: "max-w-3xl", wide: "max-w-6xl" }[width];
-  return <main className={`mx-auto w-full ${max} px-4 pb-32 pt-6 sm:px-6 md:pb-16 md:pt-10 lg:px-8`}>{children}</main>;
+  return <main className={`mx-auto w-full ${max} px-4 pb-28 pt-5 sm:px-6 md:pb-16 md:pt-10 lg:px-8`}>{children}</main>;
 }
 
 export function PageHeader({
@@ -50,20 +53,28 @@ export function PageHeader({
   title,
   description,
   actions,
+  actionsOnPhone = false,
+  hideDescriptionOnPhone = false,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Show the actions beside the title on phones too (pages without a bottom action bar). */
+  actionsOnPhone?: boolean;
+  /** Keep phone screens short: the description shows from tablet width up. */
+  hideDescriptionOnPhone?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="flex items-start justify-between gap-3 md:items-end md:gap-4">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-accent">{eyebrow}</div>}
+        {eyebrow && <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-accent md:mb-1.5">{eyebrow}</div>}
         <h1 className="text-xl font-semibold tracking-tight text-ink md:text-[1.6rem] md:leading-tight">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-500">{description}</p>}
+        {description && (
+          <p className={`mt-1 max-w-2xl text-sm text-slate-500 md:mt-1.5 ${hideDescriptionOnPhone ? "hidden md:block" : ""}`}>{description}</p>
+        )}
       </div>
-      {actions && <div className="hidden shrink-0 gap-2 md:flex">{actions}</div>}
+      {actions && <div className={`${actionsOnPhone ? "flex" : "hidden md:flex"} shrink-0 gap-2`}>{actions}</div>}
     </div>
   );
 }
@@ -82,7 +93,7 @@ export function ActionBar({ children, desktop = true }: { children: ReactNode; d
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,27,45,0.04)] md:p-6 ${className}`}>
+    <div className={`rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,27,45,0.04)] md:p-6 ${className}`}>
       {children}
     </div>
   );
@@ -122,7 +133,7 @@ export function BackLink({ children, ...props }: ComponentProps<typeof Link>) {
   return (
     <Link
       {...props}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900 print:hidden"
+      className="mb-3 inline-flex items-center gap-1.5 text-sm md:mb-4 font-medium text-slate-500 transition hover:text-slate-900 print:hidden"
     >
       <LinkIcon icon={<ArrowLeft className="size-4" aria-hidden />} />
       {children}

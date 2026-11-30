@@ -1,7 +1,7 @@
 import { FileText, Plus } from "lucide-react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
-import { ActionBar, Page, PageHeader, Tag, primaryButton } from "@/components/ui";
+import { Page, PageHeader, Tag, headerButton } from "@/components/ui";
 import { SKILLS_SECTION, TECHNICAL_TEMPLATE } from "@/lib/library";
 import { ensureLibrary } from "@/lib/library-seed";
 import { getUser } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 const tag = (source: string) => (source === "library" ? { label: "Pre-defined", tone: "slate" as const } : { label: "Custom", tone: "indigo" as const });
 
-const card = "group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-accent/40 hover:shadow-[0_2px_8px_rgba(15,27,45,0.06)]";
+const card = "group flex h-full flex-col rounded-xl border border-slate-200 bg-white px-4 py-3 md:p-4 transition hover:border-accent/40 hover:shadow-[0_2px_8px_rgba(15,27,45,0.06)]";
 
 export default async function SheetsPage() {
   const { supabase } = await getUser();
@@ -43,13 +43,17 @@ export default async function SheetsPage() {
         title="Evaluation sheets"
         description="The forms Debrief fills in. Each role's skills are rated in the template's Skills and rating section."
         actions={
-          <Link href="/app/sheets/new" className={primaryButton}>
-            <LinkIcon icon={<Plus className="size-4" aria-hidden />} /> Upload template
+          <Link href="/app/sheets/new" className={headerButton}>
+            <LinkIcon icon={<Plus className="size-4" aria-hidden />} /> <span>
+              Upload<span className="hidden md:inline"> template</span>
+            </span>
           </Link>
         }
+        actionsOnPhone
+        hideDescriptionOnPhone
       />
 
-      <section className="mt-6">
+      <section className="mt-4 md:mt-6">
         <ul className="grid gap-3 md:grid-cols-2">
           {templates.map((t) => {
             const source = tag(t.source);
@@ -57,7 +61,7 @@ export default async function SheetsPage() {
               <li key={t.id}>
                 <Link href={`/app/templates/${t.id}?next=/app/sheets`} className={card}>
                   <span className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                    <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent md:flex">
                       <FileText className="size-4" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -70,7 +74,7 @@ export default async function SheetsPage() {
                       </span>
                     </span>
                   </span>
-                  <span className="mt-3 flex flex-wrap gap-1.5">
+                  <span className="mt-3 hidden flex-wrap gap-1.5 md:flex">
                     {t.structure.sections.map((sec) => (
                       <span
                         key={sec.title}
@@ -80,8 +84,8 @@ export default async function SheetsPage() {
                       </span>
                     ))}
                   </span>
-                  <span className="min-h-3.5 flex-1" />
-                  <span className="flex items-center gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+                  <span className="hidden min-h-3.5 flex-1 md:block" />
+                  <span className="hidden items-center gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500 md:flex">
                     <span className="min-w-0 flex-1 truncate">{t.name === TECHNICAL_TEMPLATE.name ? "Technical Round 1 and 2" : /management/i.test(t.name) ? "Management Round" : "Any round"}</span>
                     <span className="font-medium text-accent">Open</span>
                   </span>
@@ -91,12 +95,6 @@ export default async function SheetsPage() {
           })}
         </ul>
       </section>
-
-      <ActionBar desktop={false}>
-        <Link href="/app/sheets/new" className={primaryButton}>
-          <LinkIcon icon={<Plus className="size-4" aria-hidden />} /> Upload template
-        </Link>
-      </ActionBar>
     </Page>
   );
 }
