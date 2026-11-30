@@ -25,7 +25,7 @@ const TYPE_ICONS: Record<TemplateField["type"], { icon: LucideIcon; tone: "blue"
 function TypeIcon({ type }: { type: TemplateField["type"] }) {
   const { icon: Icon, tone } = TYPE_ICONS[type];
   return (
-    <IconChip key={type} tone={tone} className="animate-pop mt-1 size-8" >
+    <IconChip key={type} tone={tone} className="size-8">
       <Icon className="size-4" aria-hidden />
     </IconChip>
   );
@@ -182,41 +182,39 @@ export function TemplateEditor({
             <ul className="divide-y divide-slate-100">
               {section.fields.map((field, fi) => (
                 <li key={field.id} className="px-4 py-3 transition-colors hover:bg-slate-50/60 md:px-6 md:py-4">
-                  <div className="flex items-start gap-3">
-                    <TypeIcon type={field.type} />
-                    <div className="min-w-0 flex-1 space-y-2.5">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <span className="hidden sm:block"><TypeIcon type={field.type} /></span>
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <input
-                        className={`${inputClass} py-2.5`}
+                        className={`${inputClass} min-w-0 flex-1 py-2.5`}
                         value={field.label}
                         placeholder="Field label, e.g. Problem solving"
                         aria-label="Field label"
                         onChange={(e) => setField(si, fi, { label: e.target.value })}
                       />
                       {!skillsOnly && section.title !== SKILLS_SECTION && (
-                        <label className="flex items-center gap-2">
-                          <span className="shrink-0 text-xs font-medium text-slate-500">Field type</span>
-                          <select
-                            className={`${inputClass} !w-auto min-w-0 flex-1 py-1.5 text-sm sm:flex-none`}
-                            value={field.type}
-                            aria-label="Field type"
-                            onChange={(e) => {
-                              const t = e.target.value as TemplateField["type"];
-                              setField(si, fi, { type: t, options: t === "recommendation" ? DECISION : [] });
-                            }}
-                          >
-                            {(Object.keys(TYPE_LABELS) as TemplateField["type"][]).map((t) => (
-                              <option key={t} value={t}>
-                                {TYPE_LABELS[t]}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <select
+                          className={`${inputClass} !w-28 shrink-0 py-2.5 text-sm sm:!w-48`}
+                          value={field.type}
+                          aria-label="Field type"
+                          title="Field type"
+                          onChange={(e) => {
+                            const t = e.target.value as TemplateField["type"];
+                            setField(si, fi, { type: t, options: t === "recommendation" ? DECISION : [] });
+                          }}
+                        >
+                          {(Object.keys(TYPE_LABELS) as TemplateField["type"][]).map((t) => (
+                            <option key={t} value={t}>
+                              {TYPE_LABELS[t]}
+                            </option>
+                          ))}
+                        </select>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => removeField(si, fi)}
-                      className="mt-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 active:scale-90"
+                      className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 active:scale-90"
                       aria-label={`Remove ${field.label || "field"}`}
                     >
                       <Trash className="size-4" aria-hidden />
