@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { fillSheet, transcribe } from "@/lib/ai";
 import { fail, handleError } from "@/lib/http";
 import { TECHNICAL_TEMPLATE, composeSheet } from "@/lib/library";
+import { metered } from "@/lib/budget";
 import { getUser } from "@/lib/supabase/server";
 import { MAX_UPLOAD_BYTES, TemplateStructure } from "@/lib/types";
 
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
     const audio = form.get("audio");
     if (audio instanceof File && audio.size > 0) {
       if (audio.size > MAX_UPLOAD_BYTES) return fail("The recording is too large. Keep it under 3 minutes.");
-      transcript = await transcribe(audio);
+      transcript = await metered(supabase, () => transcribe(audio));
     } else {
       transcript = String(form.get("notes_text") ?? "").trim().slice(0, 20000);
     }
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await fillSheet(template.data, role.jd_text, transcript);
+    const result = await metered(supabase, () => fillSheet(template.data, role.jd_text, transcript));
 
     const { data: evaluation, error } = await supabase
       .from("evaluations")

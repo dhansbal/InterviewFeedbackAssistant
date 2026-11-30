@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readTemplate, skillsFromJobDescription } from "@/lib/ai";
 import { skillSet } from "@/lib/library";
 import { fail, handleError } from "@/lib/http";
+import { metered } from "@/lib/budget";
 import { getUser } from "@/lib/supabase/server";
 import { readInput } from "@/lib/uploads";
 
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
     if (mode === "upload") {
       const input = await readInput(form, "tpl");
       if (!input) return fail("Upload your evaluation sheet, or paste its text.");
-      structure = await readTemplate(input);
+      structure = await metered(supabase, () => readTemplate(input));
       if (structure.sections.every((s) => s.fields.length === 0)) {
         return fail("We couldn't find an evaluation sheet in that file. Try a clearer image or paste the text.", 422);
       }
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
       const { data: role } = await supabase.from("roles").select("title, jd_text").eq("id", roleId).maybeSingle();
       if (!role) return fail("Pick a role first.", 404);
       if (!role.jd_text.trim()) return fail("Add a job description to the role so we can suggest skills.");
-      structure = await skillsFromJobDescription(role.title, role.jd_text);
+      structure = await metered(supabase, () => skillsFromJobDescription(role.title, role.jd_text));
       source = "skills";
     } else if (mode === "skills") {
       const name = String(form.get("name") ?? "").trim();

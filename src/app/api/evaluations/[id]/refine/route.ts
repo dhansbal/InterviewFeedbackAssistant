@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import * as z from "zod";
 import { refineText } from "@/lib/ai";
 import { fail, handleError } from "@/lib/http";
+import { metered } from "@/lib/budget";
 import { getUser } from "@/lib/supabase/server";
 import { TemplateStructure, type EvaluationResult } from "@/lib/types";
 
@@ -48,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!current?.trim()) return fail("There's no text here to refine yet.");
 
     const context = field?.rating != null ? `rated ${field.rating} of ${template.data.scale.max}` : field?.choice ? `answer: ${field.choice}` : "";
-    const out = await refineText({
+    const out = await metered(supabase, () => refineText({
       transcript: ev.transcript,
       recommendation: result.recommendation,
       label: isSummary ? "Overall summary" : tf!.label,
@@ -56,7 +57,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       text: current,
       instruction,
       earlier: history.filter((h) => h.target === target).map((h) => h.instruction),
-    });
+    }));
 
     const original = { summary: result.original?.summary, texts: { ...(result.original?.texts ?? {}) } };
     if (isSummary) original.summary ??= result.summary;

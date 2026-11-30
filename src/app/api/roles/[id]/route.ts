@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readJobDescription } from "@/lib/ai";
 import { fail, handleError } from "@/lib/http";
+import { metered } from "@/lib/budget";
 import { getUser } from "@/lib/supabase/server";
 import { readInput } from "@/lib/uploads";
 
@@ -16,7 +17,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const form = await request.formData();
     const jdInput = await readInput(form, "jd");
     if (!jdInput) return fail("Upload the job description, or paste its text.");
-    const jdText = (await readJobDescription(jdInput)).trim();
+    const jdText = (jdInput.kind === "text" ? jdInput.text : await metered(supabase, () => readJobDescription(jdInput))).trim();
     if (!jdText) return fail("We couldn't read a job description in that file. Try a clearer file or paste the text.", 422);
 
     const { data, error } = await supabase.from("roles").update({ jd_text: jdText }).eq("id", id).select("id").maybeSingle();
