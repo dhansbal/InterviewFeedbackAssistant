@@ -38,7 +38,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
     const notAssessed = !f.assessed && !f.edited;
 
     return (
-      <div key={tf.id} className="py-4 first:pt-1 last:pb-1 print:break-inside-avoid">
+      <div key={tf.id} className="py-3 first:pt-1 last:pb-1 md:py-4 md:first:pt-1 md:last:pb-1 print:break-inside-avoid">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-semibold text-ink">{tf.label}</p>
@@ -157,10 +157,10 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
           ))}
 
         {f.evidence.length > 0 && (
-          <ul className="mt-3 space-y-1.5">
+          <ul className="mt-2 space-y-1.5 md:mt-3">
             {f.evidence.map((q, i) => (
-              <li key={i} className="flex gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 print:bg-transparent print:px-0">
-                <Quote className="mt-0.5 size-3.5 shrink-0 text-blue-400" aria-hidden />
+              <li key={i} className="flex gap-2 border-l-2 border-blue-200 py-0.5 pl-2.5 text-[13px] text-slate-600 md:rounded-lg md:border-l-0 md:bg-slate-50 md:px-3 md:py-2 md:text-sm print:bg-transparent print:px-0">
+                <Quote className="mt-0.5 hidden size-3.5 shrink-0 text-blue-400 md:block print:block" aria-hidden />
                 <span className="italic">{q}</span>
               </li>
             ))}
@@ -181,13 +181,13 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
       {template.sections.map((section) => (
         <section
           key={section.title}
-          className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,27,45,0.04)] md:px-6 print:break-inside-auto print:shadow-none"
+          className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,27,45,0.04)] md:px-6 md:py-4 print:break-inside-auto print:shadow-none"
         >
-          <h2 className="border-b border-slate-100 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <h2 className="border-b border-slate-100 pb-2.5 text-xs md:pb-3 font-semibold uppercase tracking-wider text-slate-500">
             {section.title}
           </h2>
           <div className="divide-y divide-slate-100">{section.fields.map(renderField)}</div>
@@ -195,7 +195,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
       ))}
 
       {showSummary && (
-        <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:break-inside-avoid print:shadow-none">
+        <section className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm md:p-6 print:break-inside-avoid print:shadow-none">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Summary</h2>
           {editable ? (
             <>

@@ -21,9 +21,11 @@ export function EvaluationHeader({
   const stats = sheetStats(result);
   const pct = stats.total ? Math.round((stats.assessed / stats.total) * 100) : 0;
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm md:p-6 print:border-0 print:p-0 print:shadow-none">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm md:p-6 print:border-0 print:p-0 print:shadow-none">
       <div className="flex items-start gap-4">
-        <Avatar label={candidate} size="lg" />
+        <span className="hidden shrink-0 md:flex">
+          <Avatar label={candidate} size="lg" />
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="text-xl font-semibold tracking-tight text-ink md:text-2xl">{candidate}</h1>
@@ -33,11 +35,11 @@ export function EvaluationHeader({
               </Tag>
             )}
           </div>
-          <p className="mt-1 text-slate-600">{roleTitle}</p>
+          <p className="mt-0.5 text-slate-600 md:mt-1">{roleTitle}</p>
           <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
         </div>
       </div>
-      <div className="mt-5 print:hidden">
+      <div className="mt-4 print:hidden md:mt-5">
         <div className="flex items-center justify-between text-sm">
           <span className="font-medium text-ink">
             {stats.assessed} of {stats.total} fields answered

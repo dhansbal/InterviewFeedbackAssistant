@@ -457,7 +457,7 @@ export function NewDebrief({
     <div className="space-y-4">
       <div>
         <p className="mb-2 text-sm font-medium text-slate-700">Round</p>
-        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Round">
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Round">
           {ROUNDS.map((r) => {
             const on = r === round;
             return (
@@ -467,10 +467,10 @@ export function NewDebrief({
                 role="radio"
                 aria-checked={on}
                 onClick={() => pickRound(r)}
-                className={`rounded-xl border p-4 text-left transition ${on ? "border-accent bg-accent-soft/60 ring-1 ring-accent" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                className={`rounded-xl border px-2 py-2.5 text-center transition sm:p-4 sm:text-left ${on ? "border-accent bg-accent-soft/60 ring-1 ring-accent" : "border-slate-200 bg-white hover:border-slate-300"}`}
               >
                 <span className="block text-sm font-semibold text-ink">{r}</span>
-                <span className="mt-0.5 block text-xs text-slate-500">{ROUND_HINT[r]}</span>
+                <span className="mt-0.5 hidden text-xs text-slate-500 sm:block">{ROUND_HINT[r]}</span>
               </button>
             );
           })}

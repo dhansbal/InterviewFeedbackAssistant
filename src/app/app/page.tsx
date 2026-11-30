@@ -1,7 +1,7 @@
-import { ChevronRight, Mic } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { LinkIcon } from "@/components/pending";
-import { ActionBar, Avatar, Page, PageHeader, Tag, primaryButton } from "@/components/ui";
+import { Avatar, Page, PageHeader, Tag } from "@/components/ui";
 import { roundOf } from "@/lib/library";
 import { ensureLibrary } from "@/lib/library-seed";
 import { formatDate, recommendationTone } from "@/lib/scores";
@@ -9,20 +9,14 @@ import { getUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-function NewDebriefButton() {
-  return (
-    <Link href="/app/new" className={primaryButton}>
-      <LinkIcon icon={<Mic className="size-4" aria-hidden />} /> New debrief
-    </Link>
-  );
-}
-
+/** Phones: one compact row of four numbers. Desktop: four stat cards. */
 function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-ink">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-slate-400">{hint}</div>}
+    <div className="px-2 py-2.5 text-center md:rounded-xl md:border md:border-slate-200 md:bg-white md:px-4 md:py-3.5 md:text-left">
+      <div className="hidden text-xs font-medium text-slate-500 md:block">{label}</div>
+      <div className="text-lg font-semibold tabular-nums tracking-tight text-ink md:mt-1 md:text-2xl">{value}</div>
+      <div className="text-[11px] font-medium text-slate-500 md:hidden">{label}</div>
+      {hint && <div className="mt-0.5 hidden text-xs text-slate-400 md:block">{hint}</div>}
     </div>
   );
 }
@@ -48,16 +42,16 @@ export default async function EvaluationsPage() {
 
   return (
     <Page width="wide">
-      <PageHeader title="Recent evaluations" description="Every evaluation sheet you've filled, newest first." />
+      <PageHeader title="Recent evaluations" description="Every evaluation sheet you've filled, newest first." hideDescriptionOnPhone />
 
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mt-4 grid grid-cols-4 divide-x divide-slate-100 rounded-xl border border-slate-200 bg-white md:mt-6 md:gap-3 md:divide-x-0 md:border-0 md:bg-transparent">
         <Stat label="Evaluations" value={list.length} hint="All time" />
         <Stat label="This week" value={thisWeek} hint="Last 7 days" />
         <Stat label="Recommended" value={recommended} hint={share(recommended)} />
         <Stat label="Rejected" value={rejected} hint={share(rejected)} />
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4 md:mt-6">
         {!list.length ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
             <p className="font-semibold text-ink">No evaluations yet</p>
@@ -94,10 +88,18 @@ export default async function EvaluationsPage() {
                       <span className="hidden truncate text-sm text-slate-600 md:block">{role?.title}</span>
                       <span className="hidden truncate text-sm text-slate-600 md:block">{roundOf(e.name ?? "")}</span>
                       <span className="shrink-0">
-                        {e.recommendation ? <Tag tone={recommendationTone(e.recommendation)}>{e.recommendation}</Tag> : <span className="text-sm text-slate-400">—</span>}
+                        {e.recommendation ? (
+                          <Tag tone={recommendationTone(e.recommendation)} className="!px-2 !py-0.5 !text-[11px] md:!px-2.5 md:!py-1 md:!text-xs">
+                            {e.recommendation}
+                          </Tag>
+                        ) : (
+                          <span className="text-sm text-slate-400">—</span>
+                        )}
                       </span>
                       <span className="hidden text-sm tabular-nums text-slate-500 md:block">{formatDate(e.created_at)}</span>
-                      <LinkIcon className="size-4 text-blue-500" icon={<ChevronRight className="size-4 text-slate-300" aria-hidden />} />
+                      <span className="hidden md:inline">
+                        <LinkIcon className="size-4 text-blue-500" icon={<ChevronRight className="size-4 text-slate-300" aria-hidden />} />
+                      </span>
                     </Link>
                   </li>
                 );
@@ -107,10 +109,6 @@ export default async function EvaluationsPage() {
         )}
 
       </div>
-
-      <ActionBar desktop={false}>
-        <NewDebriefButton />
-      </ActionBar>
     </Page>
   );
 }

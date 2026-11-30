@@ -138,7 +138,7 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-      <div className="min-w-0 space-y-5">
+      <div className="min-w-0 space-y-3 md:space-y-5">
         <EvaluationHeader
           candidate={candidate}
           roleTitle={roleTitle}
@@ -185,10 +185,10 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
         )}
 
         <details className="group rounded-xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">
-          <summary className="flex cursor-pointer items-center gap-2 p-5 font-semibold text-ink">
+          <summary className="flex cursor-pointer items-center gap-2 p-4 font-semibold text-ink md:p-5">
             <Mic className="size-4 text-blue-600" aria-hidden /> Your notes
           </summary>
-          <p className="whitespace-pre-wrap px-5 pb-5 text-sm leading-relaxed text-slate-600">{transcript}</p>
+          <p className="whitespace-pre-wrap px-4 pb-4 text-sm md:px-5 md:pb-5 leading-relaxed text-slate-600">{transcript}</p>
         </details>
 
         {roleId && (
