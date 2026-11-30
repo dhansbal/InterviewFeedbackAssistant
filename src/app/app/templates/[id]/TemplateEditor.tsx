@@ -5,22 +5,32 @@ import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/components/pending";
 import { useState } from "react";
 import { ActionBar, Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
-import { SKILLS_SECTION } from "@/lib/library";
+import { DECISION, SKILLS_SECTION } from "@/lib/library";
 import type { TemplateField, TemplateStructure } from "@/lib/types";
 
 const TYPE_LABELS: Record<TemplateField["type"], string> = {
   rating: "Rating",
   text: "Text",
-  yes_no: "Yes / no",
-  recommendation: "Recommendation",
+  yes_no: "Yes / No",
+  recommendation: "Recommended / Rejected",
 };
 
-const TYPE_STYLES: Record<TemplateField["type"], string> = {
-  rating: "bg-blue-50 text-blue-700",
-  text: "bg-slate-100 text-slate-700",
-  yes_no: "bg-sky-50 text-sky-700",
-  recommendation: "bg-emerald-50 text-emerald-700",
-};
+const COUNT_LABELS: Record<TemplateField["type"], string> = { rating: "rating", text: "text", yes_no: "yes / no", recommendation: "decision" };
+
+/** Skills are always ratings; choice fields always offer Yes/No or Recommended/Rejected. */
+function normalize(tpl: TemplateStructure, skillsOnly: boolean): TemplateStructure {
+  return {
+    ...tpl,
+    sections: tpl.sections.map((s) => ({
+      ...s,
+      fields: s.fields.map((f) => {
+        if (skillsOnly || s.title === SKILLS_SECTION) return { ...f, type: "rating" as const, options: [] };
+        if (f.type === "recommendation") return { ...f, options: DECISION };
+        return { ...f, options: [] };
+      }),
+    })),
+  };
+}
 
 const newFieldId = () => `field_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -31,6 +41,7 @@ export function TemplateEditor({
   roleId,
   next = null,
   deletable = false,
+  skillsOnly = false,
 }: {
   id: string;
   initialName: string;
@@ -39,6 +50,8 @@ export function TemplateEditor({
   next?: string | null;
   /** Custom templates can be deleted; pre-defined ones can't. */
   deletable?: boolean;
+  /** A role's skill set: every skill is a rating, so there's no type to pick. */
+  skillsOnly?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
@@ -71,7 +84,7 @@ export function TemplateEditor({
       const res = await fetch(`/api/templates/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, structure: { ...tpl, name } }),
+        body: JSON.stringify({ name, structure: { ...normalize(tpl, skillsOnly), name } }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Could not save. Try again.");
@@ -129,7 +142,7 @@ export function TemplateEditor({
 
   const saveButton = (
     <button className={`${primaryButton} lg:!w-full`} onClick={save} disabled={busy || fields.length === 0}>
-      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : "Looks right, save evaluation sheet"}
+      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : skillsOnly ? "Save skills" : "Looks right, save evaluation sheet"}
     </button>
   );
 
@@ -161,45 +174,25 @@ export function TemplateEditor({
                         aria-label="Field label"
                         onChange={(e) => setField(si, fi, { label: e.target.value })}
                       />
-                      <div className="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:gap-1.5" role="radiogroup" aria-label="Field type">
-                        {(Object.keys(TYPE_LABELS) as TemplateField["type"][]).map((t) => (
-                          <button
-                            key={t}
-                            type="button"
-                            role="radio"
-                            aria-checked={field.type === t}
-                            onClick={() =>
-                              setField(si, fi, {
-                                type: t,
-                                options:
-                                  t === "recommendation" && field.options.length === 0
-                                    ? ["Recommended", "Rejected"]
-                                    : field.options,
-                              })
-                            }
-                            className={`rounded-full px-1 py-1 text-xs font-medium transition sm:px-3 ${
-                              field.type === t ? `${TYPE_STYLES[t]} ring-1 ring-inset ring-current` : "text-slate-500 hover:bg-slate-100"
-                            }`}
+                      {!skillsOnly && section.title !== SKILLS_SECTION && (
+                        <label className="flex items-center gap-2">
+                          <span className="shrink-0 text-xs font-medium text-slate-500">Field type</span>
+                          <select
+                            className={`${inputClass} !w-auto min-w-0 flex-1 py-1.5 text-sm sm:flex-none`}
+                            value={field.type}
+                            aria-label="Field type"
+                            onChange={(e) => {
+                              const t = e.target.value as TemplateField["type"];
+                              setField(si, fi, { type: t, options: t === "recommendation" ? DECISION : [] });
+                            }}
                           >
-                            {t === "recommendation" ? (
-                              <>
-                                <span className="sm:hidden">Decision</span>
-                                <span className="hidden sm:inline">{TYPE_LABELS[t]}</span>
-                              </>
-                            ) : (
-                              TYPE_LABELS[t]
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                      {field.type === "recommendation" && (
-                        <input
-                          className={`${inputClass} py-2 text-sm`}
-                          value={field.options.join(", ")}
-                          aria-label="Recommendation options, comma separated"
-                          placeholder="Options, comma separated"
-                          onChange={(e) => setField(si, fi, { options: e.target.value.split(",").map((o) => o.trim()).filter(Boolean) })}
-                        />
+                            {(Object.keys(TYPE_LABELS) as TemplateField["type"][]).map((t) => (
+                              <option key={t} value={t}>
+                                {TYPE_LABELS[t]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                       )}
                     </div>
                     <button
@@ -227,10 +220,10 @@ export function TemplateEditor({
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <Card>
           <label className="block">
-            <span className="text-sm font-medium text-slate-700">Evaluation sheet name</span>
+            <span className="text-sm font-medium text-slate-700">{skillsOnly ? "Skill set name" : "Evaluation sheet name"}</span>
             <input className={`${inputClass} mt-2`} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <div className="mt-5">
+          <div className={skillsOnly ? "hidden" : "mt-5"}>
             <span className="text-sm font-medium text-slate-700">Rating scale</span>
             <div className="mt-2 flex items-center gap-2">
               <input
@@ -265,7 +258,7 @@ export function TemplateEditor({
             </p>
             <p className="mt-1">
               {Object.entries(counts)
-                .map(([t, n]) => `${n} ${TYPE_LABELS[t as TemplateField["type"]].toLowerCase()}`)
+                .map(([t, n]) => `${n} ${COUNT_LABELS[t as TemplateField["type"]]}`)
                 .join(" · ")}
             </p>
           </div>

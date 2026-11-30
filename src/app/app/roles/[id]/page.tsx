@@ -45,7 +45,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
               <FileText className="size-4 text-slate-400" aria-hidden /> Job description
             </h2>
             <Link href={`/app/roles/${role.id}/jd`} className={linkClass}>
-              <Pencil className="size-3.5" aria-hidden /> {role.jd_text.trim() ? "Replace" : "Add"}
+              <Pencil className="size-3.5" aria-hidden /> {role.jd_text.trim() ? "Edit" : "Add"}
             </Link>
           </div>
           <div className="px-4 py-4 md:px-5">
