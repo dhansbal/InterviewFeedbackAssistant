@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
 import * as z from "zod";
-import { refineFeedback } from "@/lib/ai";
+import { refineText } from "@/lib/ai";
 import { fail, handleError } from "@/lib/http";
 import { getUser } from "@/lib/supabase/server";
 import { TemplateStructure, type EvaluationResult } from "@/lib/types";
 
 export const maxDuration = 60;
 
-const MAX_TURNS = 20;
-const Body = z.object({ instruction: z.string().trim().min(2).max(500) });
+const MAX_TURNS = 40;
+const Body = z.object({
+  target: z.string().min(1).max(100),
+  instruction: z.string().trim().min(2).max(500),
+  /** The text as the interviewer sees it now, which may be ahead of the last autosave. */
+  text: z.string().max(8000).optional(),
+});
 
-// "Refine feedback": the AI rewrites the sheet's written feedback from one
-// instruction. The first time, the AI's original text is kept for compare/revert.
+// "Refine": the AI rewrites one field's comment (or the summary) from an
+// instruction. The first time, the AI's original text is kept to compare or revert.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { supabase, user } = await getUser();
   if (!user) return fail("Please sign in again.", 401);
@@ -19,7 +24,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   try {
     const body = Body.safeParse(await request.json());
-    if (!body.success) return fail("Tell the AI how to change the feedback.");
+    if (!body.success) return fail("Tell the AI how to change this text.");
+    const { target, instruction, text } = body.data;
 
     const { data: ev } = await supabase
       .from("evaluations")
@@ -32,30 +38,41 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const result = ev.result as EvaluationResult;
     const history = result.refinements ?? [];
-    if (history.length >= MAX_TURNS) return fail("You've reached the limit for this sheet. Edit the text directly instead.");
+    if (history.length >= MAX_TURNS) return fail("You've reached the refine limit for this sheet. Edit the text directly instead.");
 
-    const out = await refineFeedback(template.data, ev.transcript, result, body.data.instruction, history);
+    const isSummary = target === "summary";
+    const field = isSummary ? null : result.fields.find((f) => f.field_id === target);
+    const tf = template.data.sections.flatMap((s) => s.fields).find((f) => f.id === target);
+    const current = text ?? (isSummary ? result.summary : field?.text);
+    if (!isSummary && (!field || !tf)) return fail("That field isn't on this sheet.", 404);
+    if (!current?.trim()) return fail("There's no text here to refine yet.");
 
-    const original = result.original ?? {
-      summary: result.summary,
-      texts: Object.fromEntries(result.fields.map((f) => [f.field_id, f.text])),
-    };
+    const context = field?.rating != null ? `rated ${field.rating} of ${template.data.scale.max}` : field?.choice ? `answer: ${field.choice}` : "";
+    const out = await refineText({
+      transcript: ev.transcript,
+      recommendation: result.recommendation,
+      label: isSummary ? "Overall summary" : tf!.label,
+      context,
+      text: current,
+      instruction,
+      earlier: history.filter((h) => h.target === target).map((h) => h.instruction),
+    });
+
+    const original = { summary: result.original?.summary, texts: { ...(result.original?.texts ?? {}) } };
+    if (isSummary) original.summary ??= result.summary;
+    else if (!(target in original.texts)) original.texts[target] = current;
+
     const next: EvaluationResult = {
       ...result,
-      summary: out.summary,
-      fields: result.fields.map((f) =>
-        f.field_id in out.texts && out.texts[f.field_id] !== f.text ? { ...f, text: out.texts[f.field_id], edited: true } : f,
-      ),
+      summary: isSummary ? out.text : result.summary,
+      fields: isSummary ? result.fields : result.fields.map((f) => (f.field_id === target ? { ...f, text: out.text, edited: true } : f)),
       original,
-      refinements: [...history, { instruction: body.data.instruction, reply: out.reply, at: new Date().toISOString() }],
+      refinements: [...history, { target, instruction, reply: out.reply, at: new Date().toISOString() }],
     };
 
-    const { error } = await supabase
-      .from("evaluations")
-      .update({ result: next, updated_at: new Date().toISOString() })
-      .eq("id", id);
+    const { error } = await supabase.from("evaluations").update({ result: next, updated_at: new Date().toISOString() }).eq("id", id);
     if (error) throw error;
-    return NextResponse.json({ result: next });
+    return NextResponse.json({ text: out.text, reply: out.reply, original: next.original, refinements: next.refinements });
   } catch (error) {
     return handleError(error);
   }

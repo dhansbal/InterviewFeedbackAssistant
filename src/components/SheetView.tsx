@@ -1,7 +1,7 @@
 "use client";
 
 import { Info, Plus, Quote } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { CheckedField, EvaluationResult, TemplateField, TemplateStructure } from "@/lib/types";
 import { scaleLabel, scoreTone } from "@/lib/scores";
 import { Tag, inputClass } from "./ui";
@@ -15,9 +15,11 @@ type Props = {
   showSummary?: boolean;
   /** Read-only views: offer to switch to editing a field that wasn't assessed. */
   onRequestEdit?: () => void;
+  /** Inline AI "Refine" control under a written answer (target is a field_id or "summary"). */
+  renderRefine?: (target: string, label: string) => ReactNode;
 };
 
-export function SheetView({ template, result, onChange, showSummary = true, onRequestEdit }: Props) {
+export function SheetView({ template, result, onChange, showSummary = true, onRequestEdit, renderRefine }: Props) {
   const editable = Boolean(onChange);
   const [openNotes, setOpenNotes] = useState<Set<string>>(() => new Set());
   const byId = new Map(result.fields.map((f) => [f.field_id, f]));
@@ -156,6 +158,8 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
             f.text && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{f.text}</p>
           ))}
 
+        {f.text && renderRefine?.(tf.id, tf.label)}
+
         {f.evidence.length > 0 && (
           <ul className="mt-2 space-y-1.5 md:mt-3">
             {f.evidence.map((q, i) => (
@@ -210,6 +214,7 @@ export function SheetView({ template, result, onChange, showSummary = true, onRe
           ) : (
             <p className="mt-2 whitespace-pre-wrap leading-relaxed text-slate-800">{result.summary}</p>
           )}
+          {result.summary && renderRefine?.("summary", "Summary")}
         </section>
       )}
     </div>
