@@ -62,7 +62,8 @@ export function AppTabs() {
 /** The app's main action, in the header. Starts with the role picked when on a role. */
 export function NewDebriefLink({ className = "" }: { className?: string }) {
   const path = usePathname();
-  const role = path.match(/^\/app\/roles\/([^/]+)$/)?.[1];
+  let role = path.match(/^\/app\/roles\/([^/]+)$/)?.[1];
+  if (role === "new") role = undefined;
   // On phones, screens with their own bottom action bar (a sheet, a template) keep one main button.
   const onPhone = ["/app", "/app/roles", "/app/sheets"].includes(path) || Boolean(role);
   return (

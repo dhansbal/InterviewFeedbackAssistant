@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 function AddRole() {
   return (
-    <Link href="/app/new?add=role" className={headerButton}>
+    <Link href="/app/roles/new" className={headerButton}>
       <LinkIcon icon={<Plus className="size-4" aria-hidden />} /> Add role
     </Link>
   );

@@ -38,7 +38,7 @@ export default async function ConfirmTemplatePage({
               : "We suggested these criteria from the job description. Edit them to match how you hire."
         }
       />
-      <TemplateEditor id={tpl.id} initialName={tpl.name} initial={structure} roleId={role ?? null} next={next} />
+      <TemplateEditor id={tpl.id} initialName={tpl.name} initial={structure} roleId={role ?? null} next={next} deletable={tpl.confirmed && tpl.source !== "library" && tpl.source !== "skills"} />
     </Page>
   );
 }

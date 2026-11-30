@@ -38,3 +38,24 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return handleError(error);
   }
 }
+
+// Deletes a custom evaluation template. Pre-defined templates and role skill
+// sets can't be deleted here. Evaluations keep their own copy of the sheet.
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { supabase, user } = await getUser();
+  if (!user) return fail("Please sign in again.", 401);
+  const { id } = await params;
+
+  try {
+    const { data: tpl, error: readError } = await supabase.from("templates").select("id, source").eq("id", id).maybeSingle();
+    if (readError) throw readError;
+    if (!tpl) return fail("Template not found.", 404);
+    if (tpl.source === "library" || tpl.source === "skills") return fail("Pre-defined templates can't be deleted.", 403);
+
+    const { error } = await supabase.from("templates").delete().eq("id", id);
+    if (error) throw error;
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return handleError(error);
+  }
+}
