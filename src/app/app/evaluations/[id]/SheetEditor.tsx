@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleCheck, Copy, Download, Eye, Link2, LoaderCircle, Mic, Pencil, Share2, X } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, Copy, Download, Eye, Link2, LoaderCircle, Mic, Pencil, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { EvaluationHeader } from "@/components/EvaluationHeader";
@@ -9,6 +9,7 @@ import { SheetView, sheetAsText } from "@/components/SheetView";
 import { Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { formatDate } from "@/lib/scores";
 import type { EvaluationResult, TemplateStructure } from "@/lib/types";
+import { FieldDictate } from "./FieldDictate";
 import { RefineField } from "./RefineField";
 
 type Props = {
@@ -60,12 +61,55 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
     return () => clearTimeout(t);
   }, [id, result]);
 
+  // Explicit save: write now instead of waiting for the autosave pause, then show the result.
+  async function saveNow() {
+    setSaveState("saving");
+    try {
+      const res = await fetch(`/api/evaluations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ result }),
+      });
+      if (!res.ok) throw new Error();
+      setSaveState("saved");
+      setMode("preview");
+      flash("Changes saved");
+    } catch {
+      setSaveState("error");
+      setError("Couldn't save. Check your connection and tap Save again.");
+    }
+  }
+
+  const saveButton = (cls: string) => (
+    <button className={cls} onClick={saveNow} disabled={saveState === "saving"}>
+      {saveState === "saving" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />}
+      {saveState === "saving" ? "Saving…" : "Save changes"}
+    </button>
+  );
+
   const flash = (msg: string) => {
     setNotice(msg);
     setTimeout(() => setNotice(null), 2500);
   };
 
   const heading = `${candidate} · ${roleTitle}`;
+  // A voice note recorded against one field fills it, or is added to what's there.
+  const dictate = (fieldId: string, label: string, compact?: boolean) => (
+    <FieldDictate
+      key={fieldId}
+      label={label}
+      compact={compact}
+      onText={(text) =>
+        text &&
+        setResult((r) => ({
+          ...r,
+          fields: r.fields.map((f) =>
+            f.field_id === fieldId ? { ...f, text: f.text ? `${f.text} ${text}` : text, assessed: true, edited: true, needs_check: false } : f,
+          ),
+        }))
+      }
+    />
+  );
   const refine = (target: string, label: string) => (
     <RefineField key={target} evaluationId={id} target={target} label={label} result={result} onResult={setResult} />
   );
@@ -185,9 +229,9 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
         {editing && <Card className="print:hidden">{recommendationEditor}</Card>}
 
         {editing ? (
-          <SheetView template={template} result={result} onChange={setResult} renderRefine={refine} />
+          <SheetView template={template} result={result} onChange={setResult} renderRefine={refine} renderDictate={dictate} />
         ) : (
-          <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} renderRefine={refine} />
+          <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} renderRefine={refine} renderDictate={dictate} />
         )}
 
         <details className="group rounded-xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">
@@ -210,7 +254,8 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
 
       <aside className="hidden space-y-4 lg:sticky lg:top-24 lg:block lg:self-start print:hidden">
         <Card className="space-y-5">
-          <button className={`${primaryButton} !w-full`} onClick={() => window.print()}>
+          {editing && saveButton(`${primaryButton} !w-full`)}
+          <button className={editing ? `${secondaryButton} w-full` : `${primaryButton} !w-full`} onClick={() => window.print()}>
             <Download className="size-4" aria-hidden /> Export PDF
           </button>
           <button className={`${secondaryButton} w-full`} onClick={() => copy(sheetAsText(heading, template, result), "Copied as text")}>
@@ -250,9 +295,13 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
           <button className={`${secondaryButton} px-4`} onClick={() => setSheetOpen(true)} aria-expanded={sheetOpen}>
             <Share2 className="size-4" aria-hidden /> Share
           </button>
-          <button className={`${primaryButton} flex-1`} onClick={() => window.print()}>
-            <Download className="size-4" aria-hidden /> Export PDF
-          </button>
+          {editing ? (
+            saveButton(`${primaryButton} flex-1`)
+          ) : (
+            <button className={`${primaryButton} flex-1`} onClick={() => window.print()}>
+              <Download className="size-4" aria-hidden /> Export PDF
+            </button>
+          )}
         </div>
       </div>
 
