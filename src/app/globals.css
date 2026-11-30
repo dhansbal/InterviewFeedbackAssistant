@@ -46,8 +46,34 @@ body {
   animation: rise 0.4s ease-out both;
 }
 
+/* List items rise in one after another (set --i on each item). */
+.stagger > * {
+  animation: rise 0.35s ease-out both;
+  animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-pop {
+  animation: pop 0.35s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
+  .stagger > *,
+  .animate-pop,
   .animate-pulse,
   .animate-ping,
   .animate-spin {

@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, Plus, Trash } from "lucide-react";
+import { AlignLeft, Check, ListChecks, LoaderCircle, Plus, Rows3, Scale, Star, ToggleRight, Trash, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startNavProgress } from "@/components/pending";
 import { useState } from "react";
-import { ActionBar, Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
+import { ActionBar, Card, ErrorNote, IconChip, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { DECISION, SKILLS_SECTION } from "@/lib/library";
 import type { TemplateField, TemplateStructure } from "@/lib/types";
 
@@ -14,6 +14,22 @@ const TYPE_LABELS: Record<TemplateField["type"], string> = {
   yes_no: "Yes / No",
   recommendation: "Recommended / Rejected",
 };
+
+const TYPE_ICONS: Record<TemplateField["type"], { icon: LucideIcon; tone: "blue" | "slate" | "green" | "amber" }> = {
+  rating: { icon: Star, tone: "amber" },
+  text: { icon: AlignLeft, tone: "slate" },
+  yes_no: { icon: ToggleRight, tone: "blue" },
+  recommendation: { icon: Scale, tone: "green" },
+};
+
+function TypeIcon({ type }: { type: TemplateField["type"] }) {
+  const { icon: Icon, tone } = TYPE_ICONS[type];
+  return (
+    <IconChip key={type} tone={tone} className="animate-pop mt-1 size-8" >
+      <Icon className="size-4" aria-hidden />
+    </IconChip>
+  );
+}
 
 const COUNT_LABELS: Record<TemplateField["type"], string> = { rating: "rating", text: "text", yes_no: "yes / no", recommendation: "decision" };
 
@@ -142,7 +158,7 @@ export function TemplateEditor({
 
   const saveButton = (
     <button className={`${primaryButton} lg:!w-full`} onClick={save} disabled={busy || fields.length === 0}>
-      <Check className="size-4" aria-hidden /> {busy ? "Saving…" : skillsOnly ? "Save skills" : "Looks right, save evaluation sheet"}
+      {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" aria-hidden />} {busy ? "Saving…" : skillsOnly ? "Save skills" : "Looks right, save evaluation sheet"}
     </button>
   );
 
@@ -151,7 +167,8 @@ export function TemplateEditor({
       <div className="space-y-3 md:space-y-5">
         {tpl.sections.map((section, si) => (
           <Card key={si} className="!p-0">
-            <div className="border-b border-slate-100 px-4 py-2.5 md:px-6 md:py-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5 md:px-6 md:py-3">
+              {section.title === SKILLS_SECTION || skillsOnly ? <ListChecks className="size-4 shrink-0 text-accent" aria-hidden /> : <Rows3 className="size-4 shrink-0 text-slate-400" aria-hidden />}
               <input
                 className="w-full rounded-md bg-transparent py-1 text-xs font-semibold uppercase tracking-wider text-slate-500 focus:bg-slate-50 focus:px-2 focus:outline-none"
                 value={section.title}
@@ -164,8 +181,9 @@ export function TemplateEditor({
             )}
             <ul className="divide-y divide-slate-100">
               {section.fields.map((field, fi) => (
-                <li key={field.id} className="px-4 py-3 md:px-6 md:py-4">
+                <li key={field.id} className="px-4 py-3 transition-colors hover:bg-slate-50/60 md:px-6 md:py-4">
                   <div className="flex items-start gap-3">
+                    <TypeIcon type={field.type} />
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <input
                         className={`${inputClass} py-2.5`}
@@ -198,7 +216,7 @@ export function TemplateEditor({
                     <button
                       type="button"
                       onClick={() => removeField(si, fi)}
-                      className="mt-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                      className="mt-1.5 rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 active:scale-90"
                       aria-label={`Remove ${field.label || "field"}`}
                     >
                       <Trash className="size-4" aria-hidden />
@@ -208,8 +226,8 @@ export function TemplateEditor({
               ))}
             </ul>
             <div className="border-t border-slate-100 px-5 py-3 md:px-6">
-              <button type="button" onClick={() => addField(si)} className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline">
-                <Plus className="size-4" aria-hidden /> Add field
+              <button type="button" onClick={() => addField(si)} className="group inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-blue-600 transition hover:underline active:scale-95">
+                <Plus className="size-4 transition group-hover:rotate-90" aria-hidden /> Add field
               </button>
             </div>
           </Card>

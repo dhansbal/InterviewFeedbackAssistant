@@ -6,9 +6,9 @@ import type { ComponentProps, ReactNode } from "react";
 /* ---------- Buttons and inputs ---------- */
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50";
 
-export const primaryButton = `${buttonBase} w-full bg-accent px-4 py-3 text-sm text-white shadow-sm hover:bg-accent-strong md:w-auto md:py-2.5`;
+export const primaryButton = `${buttonBase} w-full bg-accent px-4 py-3 text-sm text-white shadow-sm hover:bg-accent-strong hover:shadow-md hover:shadow-blue-900/10 md:w-auto md:py-2.5`;
 
 export const secondaryButton = `${buttonBase} border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50`;
 
@@ -19,6 +19,22 @@ export const ghostButton = `${buttonBase} px-3 py-2 text-sm text-slate-600 hover
 
 export const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 shadow-sm placeholder:text-slate-400 transition focus:border-accent focus:outline-none focus:ring-3 focus:ring-blue-100";
+
+/** A list or grid card that lifts slightly on hover and presses in on tap. */
+export const liftCard =
+  "transition duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[0_6px_16px_rgba(15,27,45,0.08)] active:translate-y-0 active:scale-[0.99] motion-reduce:translate-none motion-reduce:scale-100";
+
+/** A small tinted square holding an icon. */
+export function IconChip({ children, tone = "blue", className = "" }: { children: ReactNode; tone?: "blue" | "green" | "red" | "amber" | "slate"; className?: string }) {
+  const t = {
+    blue: "bg-accent-soft text-accent",
+    green: "bg-emerald-50 text-emerald-600",
+    red: "bg-rose-50 text-rose-600",
+    amber: "bg-amber-50 text-amber-600",
+    slate: "bg-slate-100 text-slate-500",
+  }[tone];
+  return <span className={`inline-flex shrink-0 items-center justify-center rounded-lg ${t} ${className}`}>{children}</span>;
+}
 
 /* ---------- Brand ---------- */
 
