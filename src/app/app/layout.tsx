@@ -1,10 +1,14 @@
-import { LogOut } from "lucide-react";
+import { CircleAlert, LogOut } from "lucide-react";
 import { AppNav, AppTabs, NewDebriefLink } from "@/components/AppNav";
 import { SubmitButton } from "@/components/pending";
 import { Logo, ghostButton } from "@/components/ui";
+import { budgetStatus } from "@/lib/budget";
+import { getUser } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { supabase, user } = await getUser();
+  const budget = user ? await budgetStatus(supabase) : null;
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur print:hidden">
@@ -22,6 +26,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
         <AppTabs />
       </header>
+      {budget?.exhausted && (
+        <div role="status" className="border-b border-amber-200 bg-amber-50 print:hidden">
+          <p className="mx-auto flex max-w-6xl items-start gap-2 px-4 py-2.5 text-sm text-amber-900 sm:px-6 lg:px-8">
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+            <span>
+              <span className="font-semibold">Daily AI limit reached.</span> {budget.message}
+            </span>
+          </p>
+        </div>
+      )}
       {children}
     </div>
   );

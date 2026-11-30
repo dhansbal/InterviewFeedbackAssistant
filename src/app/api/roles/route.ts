@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readJobDescription, skillsFromJobDescription } from "@/lib/ai";
 import { fail, handleError } from "@/lib/http";
+import { metered } from "@/lib/budget";
 import { getUser } from "@/lib/supabase/server";
 import { readInput } from "@/lib/uploads";
 
@@ -18,13 +19,13 @@ export async function POST(request: Request) {
     if (!title) return fail("Add a role title.");
 
     const jdInput = await readInput(form, "jd");
-    const jdText = jdInput ? await readJobDescription(jdInput) : "";
+    const jdText = !jdInput ? "" : jdInput.kind === "text" ? jdInput.text : await metered(supabase, () => readJobDescription(jdInput));
 
     let skillsId: string | null = null;
     let skillsStructure = null;
     if (jdText) {
       try {
-        const skills = await skillsFromJobDescription(title, jdText);
+        const skills = await metered(supabase, () => skillsFromJobDescription(title, jdText));
         const { data } = await supabase
           .from("templates")
           .insert({ name: skills.name, structure: skills, source: "skills", confirmed: true })

@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import OpenAI, { toFile } from "openai";
 import * as z from "zod";
+import { addCost } from "./budget";
 import { SCALE, SKILLS_SECTION } from "./library";
 import {
   FilledSheet,
@@ -13,6 +14,22 @@ import {
 } from "./types";
 
 const MODEL = "claude-opus-5-5";
+
+// Claude Opus 5.5 list prices, US dollars per million tokens (cache writes at 1.25x input).
+const PRICE = { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 };
+// gpt-4o-mini-transcribe is about $0.003 a minute; voice notes are capped at 3 minutes.
+const TRANSCRIBE_COST_USD = 0.01;
+
+/** Estimated cost of one Claude call from its token usage. */
+function claudeCost(u: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }) {
+  return (
+    (u.input_tokens * PRICE.input +
+      u.output_tokens * PRICE.output +
+      (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite +
+      (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead) /
+    1_000_000
+  );
+}
 let anthropicClient: Anthropic | null = null;
 const anthropic = () => (anthropicClient ??= new Anthropic());
 
@@ -73,6 +90,7 @@ async function ask<T extends z.ZodType>(opts: {
     }
     throw error;
   }
+  addCost(claudeCost(response.usage));
   if (response.stop_reason === "refusal") {
     throw new AiError("The AI declined this request. Try rewording your notes.");
   }
@@ -280,6 +298,7 @@ export async function transcribe(audio: File): Promise<string> {
     const file = await toFile(Buffer.from(await audio.arrayBuffer()), audio.name || "note.webm", {
       type: audio.type || "audio/webm",
     });
+    addCost(TRANSCRIBE_COST_USD);
     const result = await openai().audio.transcriptions.create({
       model: process.env.OPENAI_TRANSCRIBE_MODEL || "gpt-4o-mini-transcribe",
       file,
