@@ -9,6 +9,8 @@ const Result = z.object({
   fields: z.array(FilledField.extend({ needs_check: z.boolean(), edited: z.boolean() })),
   summary: z.string().max(4000),
   recommendation: z.string().max(200),
+  original: z.object({ summary: z.string().max(8000).optional(), texts: z.record(z.string(), z.string().max(8000).nullable()) }).optional(),
+  refinements: z.array(z.object({ target: z.string().max(100), instruction: z.string().max(500), reply: z.string().max(2000), at: z.string().max(40) })).max(40).optional(),
 });
 
 const Body = z.object({

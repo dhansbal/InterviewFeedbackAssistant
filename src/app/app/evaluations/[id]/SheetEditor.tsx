@@ -9,6 +9,7 @@ import { SheetView, sheetAsText } from "@/components/SheetView";
 import { Card, ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/ui";
 import { formatDate } from "@/lib/scores";
 import type { EvaluationResult, TemplateStructure } from "@/lib/types";
+import { RefineField } from "./RefineField";
 
 type Props = {
   id: string;
@@ -65,6 +66,9 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
   };
 
   const heading = `${candidate} · ${roleTitle}`;
+  const refine = (target: string, label: string) => (
+    <RefineField key={target} evaluationId={id} target={target} label={label} result={result} onResult={setResult} />
+  );
   const shareUrl = shareToken && origin ? `${origin}/s/${shareToken}` : null;
 
   async function copy(text: string, done: string) {
@@ -181,9 +185,9 @@ export function SheetEditor({ id, candidate, roleTitle, date, template, initial,
         {editing && <Card className="print:hidden">{recommendationEditor}</Card>}
 
         {editing ? (
-          <SheetView template={template} result={result} onChange={setResult} />
+          <SheetView template={template} result={result} onChange={setResult} renderRefine={refine} />
         ) : (
-          <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} />
+          <SheetView template={template} result={result} onRequestEdit={() => setMode("edit")} renderRefine={refine} />
         )}
 
         <details className="group rounded-xl border border-slate-200/80 bg-white shadow-sm print:hidden lg:hidden">

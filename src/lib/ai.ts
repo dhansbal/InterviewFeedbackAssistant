@@ -224,6 +224,53 @@ export function checkEvidence(
   return { fields, summary: filled.summary, recommendation: filled.recommendation };
 }
 
+const RefinedText = z.object({
+  text: z.string().describe("the rewritten text"),
+  reply: z.string().describe("one short sentence telling the interviewer what you changed"),
+});
+
+/**
+ * Rewrites one piece of written feedback (a field's comment or the summary) to
+ * follow the interviewer's instruction, using only facts from the notes.
+ */
+export async function refineText(opts: {
+  transcript: string;
+  recommendation: string;
+  label: string;
+  context: string;
+  text: string;
+  instruction: string;
+  earlier: string[];
+}): Promise<{ text: string; reply: string }> {
+  const out = await ask({
+    system: [
+      "You help an interviewer refine one piece of written feedback on an interview evaluation sheet.",
+      "Rewrite the text to follow the interviewer's instruction.",
+      "Use only facts from the interviewer's notes. Never invent examples, numbers or opinions that are not in the notes.",
+      "If the instruction asks for detail the notes do not contain, keep what the notes support and say so in your reply.",
+      "Keep the text consistent with the field's rating or choice and the overall recommendation, and keep the interviewer's voice.",
+    ].join(" "),
+    content: [
+      {
+        type: "text",
+        text: [
+          `<interviewer_notes>\n${opts.transcript}\n</interviewer_notes>`,
+          `<overall_recommendation>${opts.recommendation}</overall_recommendation>`,
+          `<field>${opts.label}${opts.context ? ` (${opts.context})` : ""}</field>`,
+          `<current_text>\n${opts.text}\n</current_text>`,
+          opts.earlier.length ? `<earlier_instructions>\n${opts.earlier.map((e) => `- ${e}`).join("\n")}\n</earlier_instructions>` : "",
+          `<instruction>\n${opts.instruction}\n</instruction>`,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
+    ],
+    schema: RefinedText,
+    effort: "low",
+  });
+  return { text: out.text.trim() || opts.text, reply: out.reply.trim() };
+}
+
 let openaiClient: OpenAI | null = null;
 const openai = () => (openaiClient ??= new OpenAI());
 
