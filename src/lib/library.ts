@@ -26,18 +26,9 @@ export const TECHNICAL_TEMPLATE: TemplateStructure = {
   scale: SCALE,
   sections: [
     {
-      title: "Candidate self rating",
-      fields: [
-        text("self_primary", "Primary technology (self rating)", "The candidate's main technology and how they rate themselves, e.g. Python – 4"),
-        text("self_secondary", "Secondary technology (self rating)", "Their second technology and self rating, e.g. Angular – 4"),
-      ],
-    },
-    {
       title: "Panel rating",
       fields: [
         rating("overall_rating", "Overall rating", "Your overall view of the candidate's technical ability for this role"),
-        rating("primary_tech_rating", "Primary technology rating", "How strong they really are in their primary technology"),
-        rating("secondary_tech_rating", "Secondary technology rating", "How strong they really are in their secondary technology"),
       ],
     },
     { title: SKILLS_SECTION, fields: [] },
@@ -394,6 +385,23 @@ export const librarySkillSets: TemplateStructure[] = libraryRoles.map((r) => r.s
 /** Department, level and location for ready-made roles, by title. */
 
 /** Earlier ready-made sheets, replaced by the two templates and the skill sets. */
+/**
+ * Fields taken out of the ready-made Technical template. Accounts that already
+ * have the template get them removed too (see ensureLibrary); evaluations keep
+ * their own copy of the sheet, so past answers still show and export.
+ */
+export const RETIRED_TECHNICAL_FIELDS = ["self_primary", "self_secondary", "primary_tech_rating", "secondary_tech_rating"];
+
+/** The structure without the retired fields, or null when there is nothing to remove. */
+export function withoutRetiredFields(structure: TemplateStructure): TemplateStructure | null {
+  const has = structure.sections?.some((s) => s.fields.some((f) => RETIRED_TECHNICAL_FIELDS.includes(f.id)));
+  if (!has) return null;
+  const sections = structure.sections
+    .map((s) => ({ ...s, fields: s.fields.filter((f) => !RETIRED_TECHNICAL_FIELDS.includes(f.id)) }))
+    .filter((s) => s.fields.length > 0 || s.title === SKILLS_SECTION);
+  return { ...structure, sections };
+}
+
 export const legacyTemplateNames = [
   "General interview sheet",
   "Frontend engineering sheet",
