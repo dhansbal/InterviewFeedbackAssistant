@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { baseTemplates, legacyTemplateNames, libraryRoles, matchSkillSet } from "./library";
+import { baseTemplates, legacyTemplateNames, libraryRoles, matchSkillSet, TECHNICAL_TEMPLATE, withoutRetiredFields } from "./library";
+import type { TemplateStructure } from "./types";
 
 /**
  * Gives the account the ready-made templates, skills, roles and job
@@ -12,10 +13,18 @@ import { baseTemplates, legacyTemplateNames, libraryRoles, matchSkillSet } from 
 export async function ensureLibrary(supabase: SupabaseClient) {
   try {
     const [{ data: tpls }, { data: roles }] = await Promise.all([
-      supabase.from("templates").select("id, name, source"),
+      supabase.from("templates").select("id, name, source, structure"),
       supabase.from("roles").select("id, title, template_id, evaluations(count)"),
     ]);
     if (!tpls || !roles) return;
+
+    // The ready-made Technical template no longer has the primary/secondary
+    // technology self and panel ratings: take them out of copies made earlier.
+    for (const t of tpls) {
+      if (t.source !== "library" || t.name !== TECHNICAL_TEMPLATE.name) continue;
+      const next = withoutRetiredFields(t.structure as TemplateStructure);
+      if (next) await supabase.from("templates").update({ structure: next }).eq("id", t.id);
+    }
 
     const byName = new Map(tpls.map((t) => [t.name as string, t.id as string]));
     const legacyIds = new Set(tpls.filter((t) => t.source === "library" && legacyTemplateNames.includes(t.name)).map((t) => t.id as string));
